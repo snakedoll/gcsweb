@@ -83,18 +83,19 @@ export default function Dropdown({
   const resolvedOpen = isOpenControlled ? Boolean(open) : state === 'open' || internalOpen;
 
   const visualState: DropdownState = resolvedOpen ? 'open' : state;
+  // 값을 골라 쓰는 중이면 펼침 여부와 상관없이 옅은 주황으로 보인다.
+  const inUse = state === 'selected';
 
   const borderClass =
-    visualState === 'open'
+    inUse || visualState === 'open'
       ? 'border-orange-5'
       : visualState === 'active'
         ? 'border-neutral-12'
-        : visualState === 'selected'
-          ? 'border-neutral-6'
-          : 'border-neutral-5';
+        : 'border-neutral-5';
+  const backgroundClass = inUse ? 'bg-orange-1' : 'bg-neutral-2';
 
-  const textClass = visualState === 'default' ? 'text-neutral-7' : 'text-neutral-10';
-  const caretColorClass = visualState === 'default' ? 'text-neutral-6' : 'text-neutral-10';
+  const textClass = inUse ? 'text-orange-5' : visualState === 'default' || visualState === 'open' ? 'text-neutral-7' : 'text-neutral-10';
+  const caretColorClass = inUse ? 'text-orange-5' : visualState === 'default' || visualState === 'open' ? 'text-neutral-6' : 'text-neutral-10';
 
   const displayText = value ?? placeholder;
   const showLabel = Boolean(label);
@@ -115,9 +116,10 @@ export default function Dropdown({
           }
         }}
         className={cn(
-          'flex w-full items-center justify-between border bg-neutral-2',
+          'flex w-full items-center justify-between border',
           fieldSizeClassMap[size],
-          borderClass
+          borderClass,
+          backgroundClass
         )}
       >
         <span className={cn('typo-body-xsmall', textClass)}>{displayText}</span>

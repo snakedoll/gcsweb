@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Banner, BottomTabBar, NavBar } from '@/components/layout';
 import { ArchiveCard1, DashboardHeaderTitle, Dropdown, Tab } from '@/components/ui';
 
@@ -61,15 +61,35 @@ function ArchiveListSkeleton() {
 }
 
 export default function ArchivePage() {
+  // useSearchParams를 쓰는 화면은 Suspense 안에 있어야 빌드된다.
+  return (
+    <Suspense fallback={null}>
+      <ArchivePageContent />
+    </Suspense>
+  );
+}
+
+function ArchivePageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [sections, setSections] = useState<ArchiveSection[]>([]);
   const [years, setYears] = useState<Array<{ yearId: string; year: number }>>([]);
   const [categories, setCategories] = useState<Array<{ categoryId: string; category: string }>>([]);
-  const [selectedYearId, setSelectedYearId] = useState<string | null>(null);
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [sectionIndices, setSectionIndices] = useState<Record<string, number>>({});
+
+  // 상세에 갔다 돌아와도 선택이 남도록 필터는 주소(?yearId=&categoryId=)에 둔다.
+  const selectedYearId = searchParams.get('yearId');
+  const selectedCategoryId = searchParams.get('categoryId');
+
+  const updateFilter = (key: 'yearId' | 'categoryId', value: string | null) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value) params.set(key, value);
+    else params.delete(key);
+    const qs = params.toString();
+    router.replace(qs ? `/archive?${qs}` : '/archive', { scroll: false });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -88,6 +108,12 @@ export default function ArchivePage() {
           cache: 'no-store',
         });
         const json = (await res.json().catch(() => ({}))) as ArchiveListResponse;
+
+        // 주소에 남은 연도·카테고리가 지워졌으면(400) 필터를 풀고 전체를 다시 불러온다.
+        if (res.status === 400 && qs) {
+          if (!cancelled) router.replace('/archive', { scroll: false });
+          return;
+        }
 
         if (!res.ok || json.status !== 'success' || !json.data) {
           throw new Error(json.message ?? '아카이브 프로젝트를 불러오지 못했습니다.');
@@ -123,7 +149,7 @@ export default function ArchivePage() {
     return () => {
       cancelled = true;
     };
-  }, [selectedYearId, selectedCategoryId]);
+  }, [selectedYearId, selectedCategoryId, router]);
 
   const yearDropdownItems = useMemo(
     () => [
@@ -171,16 +197,18 @@ export default function ArchivePage() {
         <Banner variant="archive" />
 
         <main className="flex-1 pb-[72px]">
-          <section className="border-b border-neutral-4 bg-neutral-3">
-            <div className="flex items-start gap-[9px] px-4 py-[10px]">
+          {/* 아래 목록(section py-5)의 위 여백 20px과 맞춰 배너와 목록 사이 가운데에 둔다. */}
+          <section className="bg-neutral-3">
+            <div className="flex items-start gap-[9px] px-4 pt-5">
               <Dropdown
                 overlay
                 className="w-[110px]"
                 label=""
                 placeholder="연도"
                 value={selectedYearLabel}
+                state={selectedYearLabel ? 'selected' : 'default'}
                 items={yearDropdownItems}
-                onSelect={(value) => setSelectedYearId(value || null)}
+                onSelect={(value) => updateFilter('yearId', value || null)}
               />
               <Dropdown
                 overlay
@@ -188,8 +216,9 @@ export default function ArchivePage() {
                 label=""
                 placeholder="카테고리"
                 value={selectedCategoryLabel}
+                state={selectedCategoryLabel ? 'selected' : 'default'}
                 items={categoryDropdownItems}
-                onSelect={(value) => setSelectedCategoryId(value || null)}
+                onSelect={(value) => updateFilter('categoryId', value || null)}
               />
             </div>
           </section>

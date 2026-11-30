@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import { z } from 'zod';
+import { getSiteOrigin } from '@/lib/site-origin';
 
 export const STORE_NAME_MAX_LENGTH = 16;
 export const STORE_SLUG_PATTERN = /^[a-z0-9]{4,}$/;
@@ -33,14 +34,9 @@ export const updateStoreSchema = z
   )
   .refine((value) => value.name !== undefined || value.storeSlug !== undefined, INVALID_STORE_REQUEST);
 
+/** QR코드는 인쇄해서 쓰므로 운영에서 origin이 비어 있으면 localhost URL이 새겨지지 않게 막는다. */
 export function getStoreOrigin(): string {
-  const origin = process.env.NEXTAUTH_URL?.trim();
-  if (origin) return origin.replace(/\/+$/, '');
-  // QR코드는 인쇄해서 쓰므로 운영에서 origin이 비어 있으면 localhost URL이 새겨지지 않게 막는다.
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('NEXTAUTH_URL is not set.');
-  }
-  return 'http://localhost:3000';
+  return getSiteOrigin();
 }
 
 /** 방문객용 QR샵 URL. `@`는 URL에만 붙고 DB의 storeSlug에는 저장하지 않는다. */

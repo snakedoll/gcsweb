@@ -1,6 +1,15 @@
+'use client';
+
 import Image from 'next/image';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import ArchiveCardName from './ArchiveCardName';
+
+/** 이만큼 이상 가로로 밀면 이전·다음 카드로 넘긴다. */
+const SWIPE_THRESHOLD_PX = 40;
+const ARROW_SIZE_PX = 24;
+/** 재기 전 기본값: 사진 269px 너비, 4:5 비율(336px 높이)일 때의 가운데 */
+const DEFAULT_ARROW_OFFSET_PX = (269 * 1.25) / 2 - ARROW_SIZE_PX / 2;
 
 interface ArchiveCard1Props {
   className?: string;
@@ -20,10 +29,13 @@ function ArrowButton({
   direction,
   onClick,
   disabled,
+  offsetTop,
 }: {
   direction: 'left' | 'right';
   onClick?: () => void;
   disabled?: boolean;
+  /** 사진 세로 가운데에 오도록 띄우는 위쪽 여백(px) */
+  offsetTop: number;
 }) {
   const isLeft = direction === 'left';
   const iconPath = isLeft
@@ -37,9 +49,10 @@ function ArrowButton({
       disabled={disabled}
       aria-label={isLeft ? '\uC774\uC804 \uCE74\uB4DC' : '\uB2E4\uC74C \uCE74\uB4DC'}
       data-role="archive-card-arrow"
+      style={{ marginTop: offsetTop }}
       className={cn(
-        'flex h-6 w-6 items-center justify-center transition disabled:opacity-40',
-        disabled ? 'text-neutral-6' : 'text-orange-3'
+        'flex h-6 w-6 shrink-0 items-center justify-center transition',
+        disabled ? 'text-neutral-6' : 'text-orange-5'
       )}
     >
       <span
@@ -74,10 +87,56 @@ export default function ArchiveCard1({
   disableNext = false,
 }: ArchiveCard1Props) {
   const CardContentWrapper = onCardClick ? 'button' : 'div';
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  const photoRef = useRef<HTMLDivElement>(null);
+  // 화살표(24px)를 사진 세로 가운데에 둔다. 사진 크기는 화면 너비에 따라 바뀌므로 재서 맞춘다.
+  const [arrowOffset, setArrowOffset] = useState(DEFAULT_ARROW_OFFSET_PX);
+
+  useEffect(() => {
+    const photo = photoRef.current;
+    if (!photo) return;
+    const update = () => setArrowOffset(Math.max(0, photo.offsetHeight / 2 - ARROW_SIZE_PX / 2));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(photo);
+    return () => observer.disconnect();
+  }, []);
+
+  const handleTouchStart = (event: React.TouchEvent) => {
+    const touch = event.touches[0];
+    touchStart.current = { x: touch.clientX, y: touch.clientY };
+    swiped.current = false;
+  };
+
+  const handleTouchEnd = (event: React.TouchEvent) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    // 가로로 충분히 밀었을 때만 넘긴다. 세로 스크롤은 그대로 둔다.
+    if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) <= Math.abs(dy)) return;
+    swiped.current = true;
+    if (dx < 0 && !disableNext) onNextClick?.();
+    if (dx > 0 && !disablePrev) onPrevClick?.();
+  };
 
   return (
-    <div className={cn('flex items-center justify-between bg-white px-4 py-7', className)}>
-      <ArrowButton direction="left" onClick={onPrevClick} disabled={disablePrev} />
+    <div
+      className={cn('flex touch-pan-y items-start justify-between bg-white px-4 py-7', className)}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onClickCapture={(event) => {
+        // 스와이프 끝에 따라오는 클릭으로 상세 페이지가 열리지 않게 막는다.
+        if (!swiped.current) return;
+        swiped.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+    >
+      <ArrowButton direction="left" onClick={onPrevClick} disabled={disablePrev} offsetTop={arrowOffset} />
 
       <CardContentWrapper
         {...(onCardClick
@@ -92,7 +151,7 @@ export default function ArchiveCard1({
           onCardClick && 'text-left'
         )}
       >
-        <div className="relative aspect-[1080/1350] w-full overflow-hidden rounded-lg shadow-[0_0_5px_rgba(0,0,0,0.2)]">
+        <div ref={photoRef} className="relative aspect-[1080/1350] w-full overflow-hidden rounded-lg shadow-[0_0_5px_rgba(0,0,0,0.2)]">
           {imageSrc ? (
             <Image
               src={imageSrc}
@@ -113,7 +172,7 @@ export default function ArchiveCard1({
         </div>
       </CardContentWrapper>
 
-      <ArrowButton direction="right" onClick={onNextClick} disabled={disableNext} />
+      <ArrowButton direction="right" onClick={onNextClick} disabled={disableNext} offsetTop={arrowOffset} />
     </div>
   );
 }

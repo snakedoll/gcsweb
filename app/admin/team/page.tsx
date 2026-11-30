@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { NavBar } from "@/components/layout";
 import SearchBar from "@/components/ui/common/SearchBar";
+import TabBar from "@/components/ui/button/TabBar";
+import ToggleSwitch from "@/components/ui/button/ToggleSwitch";
 import Image from "next/image";
 import { formatPhoneWithHyphen } from "@/lib/format-phone";
 
@@ -137,7 +139,18 @@ export default function AdminTeamListPage() {
 
   return (
     <div className="flex min-h-screen w-full flex-col">
-      <NavBar variant="title-back" title="팀 관리" onBack={() => router.push("/admin")} />
+      <NavBar variant="title-back" title="사용자 관리" onBack={() => router.push("/admin")} />
+      <TabBar
+        className="mx-auto max-w-[375px] bg-neutral-3"
+        activeKey="team"
+        onChange={(key) => {
+          if (key === "members") router.push("/admin/members");
+        }}
+        items={[
+          { key: "members", title: "회원" },
+          { key: "team", title: "팀" },
+        ]}
+      />
 
       <div className="flex-1 bg-neutral-3 px-4 py-4 relative">
         {/* Toast Message */}
@@ -183,22 +196,11 @@ export default function AdminTeamListPage() {
           </div>
 
           {/* Toggle Switch */}
-          <div className="bg-neutral-2 rounded-lg p-3 flex items-center gap-3 border border-neutral-4">
-            <button
-              type="button"
-              onClick={() => setSellerOnly(!sellerOnly)}
-              className={`relative w-9 h-5 rounded-full transition-colors ${
-                sellerOnly ? "bg-neutral-10" : "bg-neutral-6"
-              }`}
-            >
-              <div
-                className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-transform ${
-                  sellerOnly ? "translate-x-4" : "translate-x-0.5"
-                }`}
-              />
-            </button>
-            <p className="typo-body-small text-neutral-10">판매팀만 보기</p>
-          </div>
+          {/* label로 감싸 상자 어디를 눌러도 스위치가 바뀐다. */}
+          <label className="bg-neutral-2 rounded-lg p-3 flex cursor-pointer items-center gap-3 border border-neutral-4">
+            <ToggleSwitch checked={sellerOnly} onChange={setSellerOnly} />
+            <span className="typo-body-small text-neutral-10">판매팀만 보기</span>
+          </label>
 
           {/* Team List */}
           <div className="space-y-3">

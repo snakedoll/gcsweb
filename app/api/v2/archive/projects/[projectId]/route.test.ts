@@ -38,6 +38,8 @@ const PROJECT = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.unstubAllEnvs();
+  vi.stubEnv('NEXTAUTH_URL', 'https://www.gcsweb.kr');
   session.mockResolvedValue(null);
   project.updateMany.mockResolvedValue({ count: 1 });
   project.findUnique.mockResolvedValue(PROJECT);
@@ -72,7 +74,8 @@ describe('GET /api/v2/archive/projects/{projectId}', () => {
       teamName: '개발팀',
       year: 2027,
       category: '불교박람회',
-      projectUrl: 'http://localhost:3000/archive/projects/p1',
+      // 요청 주소(localhost)가 아니라 사이트 주소로 만든다.
+      projectUrl: 'https://www.gcsweb.kr/archive/projects/p1',
       isScrap: false,
     });
     expect(body.data.project.members).toEqual([
