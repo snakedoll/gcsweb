@@ -13,7 +13,7 @@ export default function MemberProfileCard({ name, email, isSeller, profileImage 
       <div className="flex gap-[32px] items-center w-full">
         <div className="relative rounded-full overflow-hidden w-[100px] h-[100px] flex-shrink-0 bg-neutral-4">
           <Image
-            src={profileImage || '/assets/images/default-avatar.svg'}
+            src={profileImage || '/assets/images/profile_image.png'}
             alt="프로필 이미지"
             fill
             className="object-cover"

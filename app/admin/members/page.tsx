@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { NavBar } from "@/components/layout";
 import SearchBar from "@/components/ui/common/SearchBar";
+import UserManageTabs from "@/components/ui/admin/UserManageTabs";
 import { formatPhoneWithHyphen } from "@/lib/format-phone";
 import { cn } from "@/lib/utils";
 
@@ -90,7 +91,8 @@ export default function AdminMembersPage() {
 
   return (
     <div className="flex min-h-screen w-full flex-col">
-      <NavBar variant="title-back" title="회원 관리" onBack={() => router.push("/admin")} />
+      <NavBar variant="title-back" title="사용자 관리" onBack={() => router.push("/admin")} />
+      <UserManageTabs active="members" />
 
       <div className="flex-1 bg-neutral-3 px-4 py-4">
         <div className="w-full max-w-[375px] mx-auto space-y-4">
