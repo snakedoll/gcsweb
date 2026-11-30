@@ -13,23 +13,7 @@
 
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
-
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
-const PASSWORD = 'test1234'; // 로그인 규칙: 영문+숫자 8~20자
-
-const ACCOUNTS = [
-  { email: 'admin@test.com', legacyEmail: 'admin@gcs.local', name: '관리자', nickname: 'local-admin', memberType: 2 },
-  { email: 'user@test.com', legacyEmail: 'user@gcs.local', name: '일반회원', nickname: 'local-user', memberType: 0 },
-  // QR샵 판매자: 판매 권한은 Store 보유 여부로 판단한다(isSeller와 무관).
-  {
-    email: 'seller@test.com',
-    legacyEmail: 'seller@gcs.local',
-    name: '판매자',
-    nickname: 'local-seller',
-    memberType: 0,
-    store: { name: '테스트상점', storeSlug: 'teststore' },
-  },
-];
+import { TEST_ACCOUNTS as ACCOUNTS, TEST_PASSWORD as PASSWORD, isLocalDatabaseUrl } from './seed-accounts.mjs';
 
 // 판매자 상점의 시험 데이터: 기본·품절 상품, 옵션 상품(품절 옵션 포함), 미분류 상품.
 const PRODUCTS = [
@@ -52,7 +36,7 @@ function refusalReason() {
   if (process.env.RAILWAY_ENVIRONMENT_NAME === 'production') return 'Railway production 환경';
   const raw = process.env.DATABASE_URL;
   if (!raw) return 'DATABASE_URL 없음';
-  if (LOCAL_HOSTS.has(new URL(raw).hostname)) return null;
+  if (isLocalDatabaseUrl(raw)) return null;
   if (process.env.SEED_TEST_ACCOUNTS === 'true') return null;
   return '로컬 DB가 아니고 SEED_TEST_ACCOUNTS=true도 아님';
 }
