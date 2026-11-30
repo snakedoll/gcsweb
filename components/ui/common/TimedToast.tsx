@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
-const DURATION_MS = 3000;
+const DURATION_MS = 2000;
 const LEAVE_MS = 350;
 
 interface TimedToastProps {
