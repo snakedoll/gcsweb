@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { NavBar } from "@/components/layout";
 import SearchBar from "@/components/ui/common/SearchBar";
 import { useTimedToast, useToastFromQuery } from "@/components/ui/common/TimedToast";
-import UserManageTabs from "@/components/ui/admin/UserManageTabs";
+import TabBar from "@/components/ui/button/TabBar";
 import ToggleSwitch from "@/components/ui/button/ToggleSwitch";
 import Image from "next/image";
 import { formatPhoneWithHyphen } from "@/lib/format-phone";
@@ -126,7 +126,17 @@ export default function AdminTeamListPage() {
   return (
     <div className="flex min-h-screen w-full flex-col">
       <NavBar variant="title-back" title="사용자 관리" onBack={() => router.push("/admin")} />
-      <UserManageTabs active="team" />
+      <TabBar
+        className="mx-auto max-w-[375px] bg-neutral-3"
+        activeKey="team"
+        onChange={(key) => {
+          if (key === "members") router.push("/admin/members");
+        }}
+        items={[
+          { key: "members", title: "회원" },
+          { key: "team", title: "팀" },
+        ]}
+      />
 
       <div className="flex-1 bg-neutral-3 px-4 py-4 relative">
         {toast}

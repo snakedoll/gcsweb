@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { NavBar } from "@/components/layout";
 import SearchBar from "@/components/ui/common/SearchBar";
 import { useTimedToast, useToastFromQuery } from "@/components/ui/common/TimedToast";
-import UserManageTabs from "@/components/ui/admin/UserManageTabs";
+import TabBar from "@/components/ui/button/TabBar";
 import { formatPhoneWithHyphen } from "@/lib/format-phone";
 import { cn } from "@/lib/utils";
 
@@ -99,7 +99,17 @@ export default function AdminMembersPage() {
   return (
     <div className="flex min-h-screen w-full flex-col">
       <NavBar variant="title-back" title="사용자 관리" onBack={() => router.push("/admin")} />
-      <UserManageTabs active="members" />
+      <TabBar
+        className="mx-auto max-w-[375px] bg-neutral-3"
+        activeKey="members"
+        onChange={(key) => {
+          if (key === "team") router.push("/admin/team");
+        }}
+        items={[
+          { key: "members", title: "회원" },
+          { key: "team", title: "팀" },
+        ]}
+      />
       {toast}
 
       <div className="flex-1 bg-neutral-3 px-4 py-4">
