@@ -72,7 +72,6 @@ export default function AdminProjectPage() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastKey = searchParams.get('toast');
 
-  const selectedChips = useMemo(() => [...filterState.years, ...filterState.categories], [filterState]);
 
   // 선택지는 실제 프로젝트가 쓰는 값만 보인다.
   const yearOptions = useMemo(
@@ -206,15 +205,12 @@ export default function AdminProjectPage() {
     setFilterState((prev) => ({ ...prev, categories: toggleSelectable(prev.categories, value) }));
   };
 
-  const handleRemoveChip = (value: string) => {
-    setFilterState((prev) => ({
-      years: prev.years.filter((item) => item !== value),
-      categories: prev.categories.filter((item) => item !== value),
-    }));
-  };
-
   const handleReset = () => {
     setFilterState({ years: [], categories: [] });
+    setSort('최신순');
+    setVisibility('전체');
+    // 패널을 닫으면 펼쳐 둔 연도·카테고리 줄(...)도 함께 접힌다.
+    setIsFilterOpen(false);
   };
 
   return (
@@ -244,11 +240,9 @@ export default function AdminProjectPage() {
                 categories={categoryOptions}
                 selectedYears={filterState.years}
                 selectedCategories={filterState.categories}
-                selectedChips={selectedChips}
                 onToggleFilter={() => setIsFilterOpen((prev) => !prev)}
                 onToggleYear={handleToggleYear}
                 onToggleCategory={handleToggleCategory}
-                onRemoveChip={handleRemoveChip}
                 onReset={handleReset}
               />
             </div>

@@ -1,6 +1,7 @@
 ﻿'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import MaskIcon from '@/components/ui/common/MaskIcon';
 import { cn } from '@/lib/utils';
 import Filter from './Filter';
 
@@ -17,53 +18,23 @@ interface FilterAreaProps {
   selectedYears?: string[];
   categories?: string[];
   selectedCategories?: string[];
-  selectedChips?: string[];
   onToggleFilter?: () => void;
+  /** 연도·카테고리·정렬·공개 설정을 모두 처음 상태로 */
   onReset?: () => void;
-  onRemoveChip?: (value: string) => void;
   onToggleYear?: (value: string) => void;
   onToggleCategory?: (value: string) => void;
 }
 
-/** Figma mage:filter. 색은 글자색(currentColor)을 따른다. */
-function FilterIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden className="shrink-0">
-      <path
-        d="M17.7083 10H7.4125M3.77833 10H2.29167M3.77833 10C3.77833 9.5182 3.96973 9.05612 4.31042 8.71543C4.65111 8.37474 5.11319 8.18334 5.595 8.18334C6.07681 8.18334 6.53889 8.37474 6.87958 8.71543C7.22027 9.05612 7.41167 9.5182 7.41167 10C7.41167 10.4818 7.22027 10.9439 6.87958 11.2846C6.53889 11.6253 6.07681 11.8167 5.595 11.8167C5.11319 11.8167 4.65111 11.6253 4.31042 11.2846C3.96973 10.9439 3.77833 10.4818 3.77833 10ZM17.7083 15.5058H12.9183M12.9183 15.5058C12.9183 15.9878 12.7265 16.4504 12.3857 16.7911C12.0449 17.1319 11.5828 17.3233 11.1008 17.3233C10.619 17.3233 10.1569 17.1311 9.81626 16.7904C9.47557 16.4497 9.28417 15.9877 9.28417 15.5058M12.9183 15.5058C12.9183 15.0239 12.7265 14.5622 12.3857 14.2214C12.0449 13.8806 11.5828 13.6892 11.1008 13.6892C10.619 13.6892 10.1569 13.8806 9.81626 14.2213C9.47557 14.562 9.28417 15.024 9.28417 15.5058M9.28417 15.5058H2.29167M17.7083 4.49418H15.1208M11.4867 4.49418H2.29167M11.4867 4.49418C11.4867 4.01237 11.6781 3.55029 12.0188 3.2096C12.3594 2.86891 12.8215 2.67751 13.3033 2.67751C13.5419 2.67751 13.7781 2.7245 13.9985 2.8158C14.2189 2.90709 14.4192 3.04091 14.5879 3.2096C14.7566 3.37829 14.8904 3.57856 14.9817 3.79897C15.073 4.01938 15.12 4.25561 15.12 4.49418C15.12 4.73275 15.073 4.96898 14.9817 5.18939C14.8904 5.40979 14.7566 5.61006 14.5879 5.77875C14.4192 5.94745 14.2189 6.08126 13.9985 6.17256C13.7781 6.26385 13.5419 6.31084 13.3033 6.31084C12.8215 6.31084 12.3594 6.11945 12.0188 5.77875C11.6781 5.43806 11.4867 4.97599 11.4867 4.49418Z"
-        stroke="currentColor"
-        strokeMiterlimit="10"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
+const FilterIcon = () => <MaskIcon src="/assets/icons/additional/mage_filter.svg" size={20} />;
 
-/** Figma Additional/Down-filled */
-function ChevronIcon({ className }: { className?: string }) {
-  return (
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden className={cn('shrink-0', className)}>
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M10.2171 13.1237C10.096 13.2406 9.90401 13.2406 9.78292 13.1237L4.63222 8.14965C4.37777 7.90393 4.37777 7.4962 4.63222 7.25048L4.8026 7.08594C5.0448 6.85205 5.42874 6.85205 5.67093 7.08594L9.78288 11.0569C9.90399 11.1738 10.096 11.1738 10.2171 11.0568L14.3279 7.08578C14.5699 6.85195 14.9537 6.85178 15.1959 7.0854L15.3671 7.25049C15.6219 7.49615 15.622 7.90413 15.3675 8.14997L10.2171 13.1237Z"
-        fill="currentColor"
-      />
-    </svg>
-  );
-}
+const ChevronIcon = ({ className }: { className?: string }) => (
+  <MaskIcon src="/assets/icons/additional/Additional/Down-filled.svg" size={20} className={className} />
+);
 
-/** Figma ri:reset-right-fill (시안처럼 90도 돌려 쓴다) */
-function ResetIcon() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden className="shrink-0 rotate-90">
-      <path
-        d="M2 12C2 17.523 6.477 22 12 22C17.523 22 22 17.523 22 12C22 6.477 17.523 2 12 2V4C13.8812 4.00015 15.7023 4.66326 17.1431 5.87283C18.5839 7.0824 19.5524 8.76104 19.8784 10.6138C20.2043 12.4666 19.8669 14.375 18.9254 16.0037C17.9839 17.6324 16.4986 18.8772 14.7304 19.5194C12.9622 20.1616 11.0242 20.1601 9.25692 19.5152C7.48967 18.8703 6.00622 17.6233 5.06721 15.9931C4.12821 14.363 3.79371 12.4541 4.1225 10.6018C4.45129 8.74954 5.42232 7.07237 6.865 5.865L9 8V2H3L5.446 4.447C4.36318 5.38488 3.49497 6.54489 2.90035 7.84817C2.30574 9.15146 1.99866 10.5675 2 12Z"
-        fill="var(--color-neutral-10)"
-      />
-    </svg>
-  );
-}
+/** 시안처럼 90도 돌려 쓴다. 옆 버튼 아이콘과 같은 크기·회색. */
+const ResetIcon = () => (
+  <MaskIcon src="/assets/icons/additional/reset-right-fill.svg" size={20} className="rotate-90 text-neutral-7" />
+);
 
 // 필터·정렬·공개 설정 버튼 공통. 값을 쓰는 중이면 옅은 주황, 펼치기만 했으면 주황 테두리, 아니면 회색.
 const CONTROL_BASE_CLASS = 'inline-flex shrink-0 items-center gap-1 rounded-lg border px-3 py-2 typo-body-xsmall';
@@ -291,56 +262,48 @@ export default function FilterArea({
   selectedYears = [],
   categories = [],
   selectedCategories = [],
-  selectedChips,
   onToggleFilter,
   onReset,
-  onRemoveChip,
   onToggleYear,
   onToggleCategory,
 }: FilterAreaProps) {
   const selectedYearSet = new Set(selectedYears);
   const selectedCategorySet = new Set(selectedCategories);
-  const chips = selectedChips ?? [...selectedYears, ...selectedCategories];
+  const hasSelection = selectedYears.length > 0 || selectedCategories.length > 0;
+  // 필터·정렬·공개 설정 중 하나라도 쓰는 중이면 전체 초기화 버튼을 보인다.
+  const inUse = hasSelection || Boolean(sortValue) || Boolean(visibilityValue);
 
   return (
     <div className={cn('flex w-[325px] flex-col items-start', className)}>
-      <div className="flex items-start gap-3">
-        <FilterToggleButton active={isFilterOpen} hasSelection={chips.length > 0} onClick={onToggleFilter} />
-        <FieldSelect placeholder="정렬" value={sortValue} options={sortOptions} onChange={onSortChange} />
-        <FieldSelect
-          placeholder="공개 설정"
-          value={visibilityValue}
-          options={visibilityOptions}
-          onChange={onVisibilityChange}
-        />
+      <div className="flex w-full items-center gap-1">
+        <div className="flex items-center gap-3">
+          <FilterToggleButton active={isFilterOpen} hasSelection={hasSelection} onClick={onToggleFilter} />
+          <FieldSelect placeholder="정렬" value={sortValue} options={sortOptions} onChange={onSortChange} />
+          <FieldSelect
+            placeholder="공개 설정"
+            value={visibilityValue}
+            options={visibilityOptions}
+            onChange={onVisibilityChange}
+          />
+        </div>
+        {inUse ? (
+          <button
+            type="button"
+            onClick={onReset}
+            aria-label="필터·정렬·공개 설정 초기화"
+            // 버튼 글자 길이와 상관없이 검색바 오른쪽 끝에 맞춘다.
+            className="ml-auto inline-flex shrink-0 items-center justify-center"
+          >
+            <ResetIcon />
+          </button>
+        ) : null}
       </div>
 
       {isFilterOpen ? (
         <div className="mt-5 w-full rounded-lg bg-neutral-2 p-4">
-          <div className={cn('flex flex-col', chips.length > 0 ? 'gap-6' : 'gap-3')}>
-            <div className="flex flex-col gap-3">
-              <OptionRow label="연도" options={years} selected={selectedYearSet} onToggle={onToggleYear} />
-              <OptionRow label="카테고리" options={categories} selected={selectedCategorySet} onToggle={onToggleCategory} />
-            </div>
-
-            {chips.length > 0 ? (
-              <div className="flex items-center gap-3">
-                <button type="button" onClick={onReset} className="inline-flex items-center justify-center">
-                  <ResetIcon />
-                </button>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {chips.map((chip) => (
-                    <Filter
-                      key={`chip-${chip}`}
-                      variant="delete"
-                      contents={chip}
-                      onClick={onRemoveChip ? () => onRemoveChip(chip) : undefined}
-                    />
-                  ))}
-                </div>
-              </div>
-            ) : null}
+          <div className="flex flex-col gap-3">
+            <OptionRow label="연도" options={years} selected={selectedYearSet} onToggle={onToggleYear} />
+            <OptionRow label="카테고리" options={categories} selected={selectedCategorySet} onToggle={onToggleCategory} />
           </div>
         </div>
       ) : null}
