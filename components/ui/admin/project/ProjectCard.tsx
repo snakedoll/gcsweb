@@ -23,7 +23,8 @@ interface ProjectCardProps {
 
 function StatusChip({ label }: { label: string }) {
   return (
-    <span className="inline-flex items-center justify-center rounded-lg bg-orange-3 px-2 py-0.5 typo-body-xsmall text-orange-7">
+    // Figma Tag/Orange: 높이 24px, 모서리 4px, 흰 글씨
+    <span className="inline-flex h-6 items-center justify-center rounded bg-orange-4 px-2 py-0.5 typo-body-xsmall text-white">
       {label}
     </span>
   );
@@ -86,9 +87,9 @@ export default function ProjectCard({
         </button>
 
         <div className="flex w-[250px] items-center justify-between text-[11px] leading-[1.5] text-neutral-8">
-          <span>게시 {postedAt}</span>
-          <span>조회수 {views}</span>
-          <span>좋아요 {likeCount}</span>
+          <span>게시 <span className="text-orange-5">{postedAt}</span></span>
+          <span>조회수 <span className="text-orange-5">{views}</span></span>
+          <span>좋아요 <span className="text-orange-5">{likeCount}</span></span>
         </div>
       </div>
     </div>

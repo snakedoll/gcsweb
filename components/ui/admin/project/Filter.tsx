@@ -28,14 +28,16 @@ function ChevronIcon({ active }: { active: boolean }) {
   );
 }
 
+/** Figma Close */
 function CloseIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden className="shrink-0">
+    <svg width="16.6667" height="16.6667" viewBox="0 0 16.6667 16.6667" fill="none" aria-hidden className="shrink-0">
       <path
-        d="M5 5L11 11M11 5L5 11"
+        d="M4.89601 4.89601L11.7707 11.7707M4.89601 11.7707L11.7707 4.89601"
         stroke="var(--color-neutral-10)"
-        strokeWidth="1.3"
+        strokeWidth="1.11"
         strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </svg>
   );
@@ -71,7 +73,8 @@ export default function Filter({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'inline-flex items-center rounded-full border px-3 typo-body-xsmall transition-colors',
+        'inline-flex items-center border typo-body-xsmall transition-colors',
+        isDelete ? 'rounded px-[7px]' : 'rounded-full px-3',
         isDropdown && 'h-10 gap-1.5 py-2',
         (isOption || isDelete) && 'gap-1 py-1',
         isDropdown && !isSelected && !isSelectedTag && 'border-neutral-5 bg-neutral-2 text-neutral-6',
