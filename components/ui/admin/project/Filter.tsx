@@ -1,3 +1,4 @@
+import MaskIcon from '@/components/ui/common/MaskIcon';
 import { cn } from '@/lib/utils';
 
 export type FilterVariant = 'dropdown' | 'option' | 'delete';
@@ -28,20 +29,7 @@ function ChevronIcon({ active }: { active: boolean }) {
   );
 }
 
-/** Figma Close */
-function CloseIcon() {
-  return (
-    <svg width="16.6667" height="16.6667" viewBox="0 0 16.6667 16.6667" fill="none" aria-hidden className="shrink-0">
-      <path
-        d="M4.89601 4.89601L11.7707 11.7707M4.89601 11.7707L11.7707 4.89601"
-        stroke="var(--color-neutral-10)"
-        strokeWidth="1.11"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
+const CloseIcon = () => <MaskIcon src="/assets/icons/additional/Close.svg" size={17} className="text-neutral-10" />;
 
 function InlineTag({ label }: { label: string }) {
   return (

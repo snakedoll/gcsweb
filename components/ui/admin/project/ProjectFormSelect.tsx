@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import MaskIcon from '@/components/ui/common/MaskIcon';
 import { cn } from '@/lib/utils';
 import { findOptionByLabel, normalizeTagLabel, type FormOption } from '@/lib/archive/project-form';
 
@@ -26,14 +27,7 @@ export function useCloseSelectOnOutside(open: boolean, onClose: () => void) {
   }, [open, onClose]);
 }
 
-function PlusSmallIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
-      <path d="M10 4.5V15.5" stroke="#999694" strokeWidth="1.35" strokeLinecap="round" />
-      <path d="M4.5 10H15.5" stroke="#999694" strokeWidth="1.35" strokeLinecap="round" />
-    </svg>
-  );
-}
+const PlusSmallIcon = () => <MaskIcon src="/assets/icons/additional/Plus2.svg" size={20} className="text-neutral-7" />;
 
 // 팀·연도·카테고리 패널이 같은 크기를 쓴다(13px 글자, 입력 줄 40px, 목록 줄 36px).
 const PANEL_CLASS =
@@ -43,20 +37,7 @@ const SEARCH_INPUT_CLASS = 'w-full bg-transparent typo-body-xsmall text-neutral-
 const LIST_CLASS = 'max-h-[144px] overflow-y-auto';
 const ROW_CLASS = 'flex h-9 w-full shrink-0 items-center bg-neutral-2 px-3 text-left typo-body-xsmall';
 
-/** additional/Close.svg 모양. 색은 주황. */
-function CloseIcon() {
-  return (
-    <svg width="17" height="17" viewBox="0 0 17 17" fill="none" aria-hidden className="shrink-0 text-orange-5">
-      <path
-        d="M4.89631 4.89593L11.771 11.7706M4.89631 11.7706L11.771 4.89593"
-        stroke="currentColor"
-        strokeWidth="1.11"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
+const CloseIcon = () => <MaskIcon src="/assets/icons/additional/Close.svg" size={17} className="text-orange-5" />;
 
 function OptionRow({
   item,
