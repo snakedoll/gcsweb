@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { normalizeImageUrl } from '@/lib/image-url';
 import { apiErrors, apiSuccess } from '@/lib/api-response';
 import { buildProjectMembers, collectProjectMemberIds } from '@/lib/archive/project-members';
+import { getSiteOrigin } from '@/lib/site-origin';
 
 async function findScrapUserId(): Promise<string | null> {
   try {
@@ -20,7 +21,7 @@ async function findScrapUserId(): Promise<string | null> {
  * 아카이브 프로젝트 상세. v1 상세에 팀원 목록(members)을 더한 버전.
  * 공개·미삭제 프로젝트만 조회되고, 조회할 때마다 viewCount를 1 올린다.
  */
-export async function GET(request: Request, { params }: { params: { projectId: string } }) {
+export async function GET(_request: Request, { params }: { params: { projectId: string } }) {
   try {
     const projectId = params.projectId?.trim();
     if (!projectId) return apiErrors.notFound('프로젝트를 찾을 수 없음');
@@ -84,7 +85,7 @@ export async function GET(request: Request, { params }: { params: { projectId: s
         category: project.category.category,
         thumbnailUrl: normalizeImageUrl(project.thumbnailUrl),
         detailUrl: normalizeImageUrl(project.detailUrl),
-        projectUrl: `${new URL(request.url).origin}/archive/projects/${project.id}`,
+        projectUrl: `${getSiteOrigin()}/archive/projects/${project.id}`,
         isScrap: Boolean(scrap),
         members: buildProjectMembers(project.team, users),
       },

@@ -1,15 +1,23 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { BottomTabBar, NavBar } from '@/components/layout';
-import { ArchiveCard2, ProfileAvatar, ToastMessage } from '@/components/ui';
+import { ArchiveCard2, ProfileAvatar } from '@/components/ui';
+import TimedToast from '@/components/ui/common/TimedToast';
 import { useUser } from '@/hooks/useUser';
 import { PROFILE_AVATAR_ATTR, PROFILE_BOUNDS_ATTR } from '@/components/ui/archive/project/ProfileAvatar';
 
 const MAJOR_MEMBER_TYPE = 1;
-const TOAST_DURATION_MS = 3000;
+
+/** 공유 링크 등으로 이 상세 페이지에 바로 들어왔고, 앞 페이지가 이 사이트가 아니면 true */
+function enteredFromOutside() {
+  const [entry] = performance.getEntriesByType('navigation');
+  const landedHere = !entry || new URL(entry.name).pathname === window.location.pathname;
+  const fromSameSite = document.referrer.startsWith(window.location.origin);
+  return landedHere && !fromSameSite;
+}
 
 /** GET /api/v2/archive/projects/{projectId} 의 members[] */
 type ProjectMember = {
@@ -66,8 +74,7 @@ export default function ArchiveProjectDetailPage({
   const [project, setProject] = useState<ArchiveProjectDetail | null>(null);
   const [togglingScrap, setTogglingScrap] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [toast, setToast] = useState<{ id: number; message: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -103,10 +110,6 @@ export default function ArchiveProjectDetailPage({
     };
   }, [projectId]);
 
-  useEffect(() => () => {
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-  }, []);
-
   // 선택된 팀원이 있을 때 아바타 바깥을 누르면 이름표를 닫는다. 아바타끼리의 전환·해제는 onClick이 처리한다.
   useEffect(() => {
     if (!selectedMemberId) return;
@@ -119,19 +122,25 @@ export default function ArchiveProjectDetailPage({
     return () => document.removeEventListener('pointerdown', handlePointerDown);
   }, [selectedMemberId]);
 
-  const showToast = (message: string) => {
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    setToastMessage(message);
-    toastTimer.current = setTimeout(() => setToastMessage(null), TOAST_DURATION_MS);
+  const showToast = (message: string) => setToast({ id: Date.now(), message });
+
+  const handleBack = () => {
+    if (enteredFromOutside()) {
+      router.push('/archive');
+      return;
+    }
+    router.back();
   };
 
   const handleShare = async () => {
     if (!project) return;
-    const url = project.projectUrl || window.location.href;
+    // 보고 있는 사이트 주소로 만든다. 서버가 준 projectUrl은 프록시 뒤에서 localhost가 될 수 있다.
+    const url = `${window.location.origin}/archive/projects/${project.projectId}`;
 
     if (typeof navigator.share === 'function') {
       try {
-        await navigator.share({ title: project.title, text: `${project.teamName} - ${project.title}`, url });
+        // text를 함께 넘기면 일부 앱(카톡, 복사)이 주소 대신 글자만 담는다.
+        await navigator.share({ title: project.title, url });
         return;
       } catch (error: any) {
         // 사용자가 공유 창을 닫은 경우는 조용히 끝낸다.
@@ -177,7 +186,7 @@ export default function ArchiveProjectDetailPage({
         className="mx-auto flex min-h-screen w-full max-w-[375px] flex-col bg-neutral-3"
         {...{ [PROFILE_BOUNDS_ATTR]: '' }}
       >
-        <NavBar variant="logo-back" />
+        <NavBar variant="logo-back" onBack={handleBack} />
 
         <main className="flex-1 pb-[72px]">
           {loading ? (
@@ -250,11 +259,7 @@ export default function ArchiveProjectDetailPage({
           )}
         </main>
 
-        {toastMessage ? (
-          <div className="pointer-events-none fixed inset-x-0 bottom-[88px] z-30 mx-auto w-full max-w-[375px] px-4" role="status">
-            <ToastMessage message={toastMessage} />
-          </div>
-        ) : null}
+        {toast ? <TimedToast key={toast.id} message={toast.message} onDone={() => setToast(null)} /> : null}
 
         <div className="sticky bottom-0 z-20 mt-auto">
           <BottomTabBar variant="archive" />
