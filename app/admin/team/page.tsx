@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { NavBar } from "@/components/layout";
 import SearchBar from "@/components/ui/common/SearchBar";
+import { useTimedToast, useToastFromQuery } from "@/components/ui/common/TimedToast";
 import TabBar from "@/components/ui/button/TabBar";
 import ToggleSwitch from "@/components/ui/button/ToggleSwitch";
 import Image from "next/image";
@@ -46,9 +47,13 @@ const SAMPLE_TEAMS: Team[] = [
   },
 ];
 
+const TOAST_MESSAGES: Record<string, string> = {
+  updated: "수정되었습니다.",
+  created: "팀이 생성되었습니다.",
+};
+
 export default function AdminTeamListPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [teams, setTeams] = useState<Team[]>(
     process.env.NODE_ENV === "development" ? SAMPLE_TEAMS : []
   );
@@ -57,32 +62,13 @@ export default function AdminTeamListPage() {
   const [search, setSearch] = useState("");
   const [sellerOnly, setSellerOnly] = useState(false);
   const [expandedTeams, setExpandedTeams] = useState<Set<string>>(new Set());
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    const toastParam = searchParams.get("toast");
-    if (toastParam === "updated") {
-      setToastMessage("수정되었습니다.");
-      // url 정리
-      router.replace("/admin/team");
-    } else if (toastParam === "created") {
-      setToastMessage("팀이 생성되었습니다.");
-      // url 정리
-      router.replace("/admin/team");
-    }
-  }, [searchParams, router]);
+  const { toast, showToast } = useTimedToast();
+  useToastFromQuery(TOAST_MESSAGES, showToast);
 
   useEffect(() => {
     const t = setTimeout(() => setSearch(searchInput), 300);
     return () => clearTimeout(t);
   }, [searchInput]);
-
-  useEffect(() => {
-    if (toastMessage) {
-      const timer = setTimeout(() => setToastMessage(null), 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [toastMessage]);
 
   async function load() {
     setLoading(true);
@@ -153,18 +139,7 @@ export default function AdminTeamListPage() {
       />
 
       <div className="flex-1 bg-neutral-3 px-4 py-4 relative">
-        {/* Toast Message */}
-        {toastMessage && (
-          <div className="fixed top-7 left-4 right-4 z-50 max-w-[343px] mx-auto bg-orange-5 rounded-lg p-3 flex items-center gap-3 shadow-md">
-            <div className="relative shrink-0 size-6">
-              <svg className="w-full h-full" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="12" cy="12" r="10" stroke="white" strokeWidth="2"/>
-                <path d="M12 8v4m0 4h.01" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-              </svg>
-            </div>
-            <p className="typo-body-small text-neutral-2 flex-1">{toastMessage}</p>
-          </div>
-        )}
+        {toast}
 
         <div className="w-full max-w-[375px] mx-auto space-y-4">
           <SearchBar

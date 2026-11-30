@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { NavBar } from '@/components/layout';
 import UISearchBar from '@/components/ui/common/SearchBar';
 import FloatingButton from '@/components/ui/button/FloatingButton';
-import TimedToast from '@/components/ui/common/TimedToast';
+import { useTimedToast, useToastFromQuery } from '@/components/ui/common/TimedToast';
 import { FilterArea, ProjectCard } from '@/components/ui/admin/project';
 import { cn } from '@/lib/utils';
 
@@ -58,7 +58,6 @@ function formatDateTime(value: string) {
 
 export default function AdminProjectPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [search, setSearch] = useState('');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [filterState, setFilterState] = useState<FilterState>({ years: [], categories: [] });
@@ -69,8 +68,8 @@ export default function AdminProjectPage() {
   const [listError, setListError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [updatingProjectIds, setUpdatingProjectIds] = useState<string[]>([]);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const toastKey = searchParams.get('toast');
+  const { toast, showToast } = useTimedToast();
+  useToastFromQuery(TOAST_MESSAGES, showToast);
 
 
   // 선택지는 실제 프로젝트가 쓰는 값만 보인다.
@@ -145,14 +144,6 @@ export default function AdminProjectPage() {
     };
   }, [reloadKey]);
 
-  // 새로고침해도 다시 뜨지 않게 알림 문구만 옮겨 두고 주소에서 ?toast=를 지운다.
-  useEffect(() => {
-    if (!toastKey) return;
-    const message = TOAST_MESSAGES[toastKey];
-    if (message) setToastMessage(message);
-    router.replace('/admin/project', { scroll: false });
-  }, [toastKey, router]);
-
   const setProjectUpdating = (projectId: string, updating: boolean) => {
     setUpdatingProjectIds((prev) =>
       updating ? (prev.includes(projectId) ? prev : [...prev, projectId]) : prev.filter((id) => id !== projectId)
@@ -219,9 +210,7 @@ export default function AdminProjectPage() {
         <NavBar variant="title-back" title="아카이브 관리" onBack={() => router.push('/admin')} />
 
         <main className="px-4 pt-4 pb-12">
-          {toastMessage ? (
-            <TimedToast message={toastMessage} onDone={() => setToastMessage(null)} />
-          ) : null}
+          {toast}
 
           <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-3">
