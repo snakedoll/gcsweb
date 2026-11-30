@@ -291,8 +291,9 @@ export default function FilterArea({
             type="button"
             onClick={onReset}
             aria-label="필터·정렬·공개 설정 초기화"
-            // 버튼 글자 길이와 상관없이 검색바 오른쪽 끝에 맞춘다.
-            className="ml-auto inline-flex shrink-0 items-center justify-center"
+            // 버튼 글자 길이와 상관없이, 위 검색바의 돋보기 아이콘과 세로 가운데선을 맞춘다
+            // (돋보기: 오른쪽 여백 12px + 24px 아이콘 → 초기화 20px 아이콘은 오른쪽 14px 띄움).
+            className="ml-auto mr-[14px] inline-flex shrink-0 items-center justify-center"
           >
             <ResetIcon />
           </button>
