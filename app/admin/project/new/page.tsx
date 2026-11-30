@@ -1,12 +1,26 @@
 ﻿'use client';
 
 import Image from 'next/image';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { NavBar } from '@/components/layout';
 import Button from '@/components/ui/button/Button';
 import ToggleSwitch from '@/components/ui/button/ToggleSwitch';
 import { cn } from '@/lib/utils';
+import {
+  FORM_SELECT_ATTR,
+  OptionListPanel,
+  TagInputPanel,
+  useCloseSelectOnOutside,
+} from '@/components/ui/admin/project/ProjectFormSelect';
+import {
+  PROJECT_IMAGE_MAX_WIDTH,
+  dedupeOptionsByLabel,
+  findOptionByLabel,
+  normalizeTagLabel,
+  validateProjectYear,
+} from '@/lib/archive/project-form';
+import { resizeImageForUpload } from '@/lib/image-resize';
 
 type OpenMenu = 'none' | 'team' | 'year' | 'category';
 type ConfirmModal = 'none' | 'leave' | 'submit';
@@ -116,7 +130,7 @@ function SelectField({
   return (
     <div>
       <FieldLabel label={label} />
-      <button type="button" onClick={onToggle} className="w-full text-left">
+      <button type="button" onClick={onToggle} aria-expanded={Boolean(open)} className="w-full text-left">
         <BaseFieldShell active={open} filled={Boolean(value)}>
           {showAsTag && value ? (
             <TagPill text={value} />
@@ -126,96 +140,6 @@ function SelectField({
           <PlusSmallIcon />
         </BaseFieldShell>
       </button>
-    </div>
-  );
-}
-
-function OptionListPanel({
-  header,
-  items,
-  rowHeight = 'h-10',
-  onSelect,
-}: {
-  header: string;
-  items: Option[];
-  rowHeight?: string;
-  onSelect: (item: Option) => void;
-}) {
-  return (
-    <div className="absolute left-0 right-0 top-[calc(100%+2px)] z-20 overflow-hidden rounded-lg border border-neutral-5 bg-neutral-2 shadow-[0px_2px_8px_0px_rgba(0,0,0,0.08)]">
-      <div className="flex h-9 items-center border-b border-neutral-4 bg-neutral-5 px-3">
-        <span className="typo-body-xsmall text-neutral-7">{header}</span>
-      </div>
-      <div className="max-h-[132px] overflow-y-auto py-1">
-        {items.map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            onClick={() => onSelect(item)}
-            className={cn('flex w-full items-center px-3 text-left typo-body-small text-neutral-10', rowHeight)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function TagInputPanel({
-  placeholder,
-  value,
-  onChange,
-  onAdd,
-  items = [],
-  onSelectItem,
-}: {
-  placeholder: string;
-  value: string;
-  onChange: (value: string) => void;
-  onAdd: () => void;
-  items?: Option[];
-  onSelectItem?: (item: Option) => void;
-}) {
-  const filteredItems = items.filter((item) =>
-    value.trim() ? item.label.toLowerCase().includes(value.trim().toLowerCase()) : true
-  );
-
-  return (
-    <div className="absolute left-0 right-0 top-[calc(100%+1px)] z-20 overflow-hidden rounded-b-lg border border-neutral-5 border-t-0 bg-neutral-2">
-      <div className="flex h-10 items-center justify-between bg-neutral-5 px-3">
-        <input
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              onAdd();
-            }
-          }}
-          placeholder={placeholder}
-          className="w-full bg-transparent typo-body-xsmall text-neutral-10 placeholder:text-neutral-7 outline-none"
-        />
-        <button type="button" onClick={onAdd} className="ml-2 inline-flex size-5 items-center justify-center">
-          <PlusSmallIcon />
-        </button>
-      </div>
-      {filteredItems.length > 0 ? (
-        <div className="max-h-[120px] overflow-y-auto border-t border-neutral-4 bg-neutral-2 py-1">
-          {filteredItems.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              onClick={() => onSelectItem?.(item)}
-              className="flex h-9 w-full items-center px-3 text-left typo-body-xsmall text-neutral-10"
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-      <div className="h-2 bg-neutral-2" />
     </div>
   );
 }
@@ -378,6 +302,9 @@ export default function AdminProjectCreatePage() {
   const [thumbnail, setThumbnail] = useState<UploadState>({ file: null, previewUrl: null, uploadedUrl: null, uploading: false });
   const [detail, setDetail] = useState<UploadState>({ file: null, previewUrl: null, uploadedUrl: null, uploading: false });
 
+  const closeMenu = useCallback(() => setOpenMenu('none'), []);
+  useCloseSelectOnOutside(openMenu !== 'none', closeMenu);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -391,7 +318,7 @@ export default function AdminProjectCreatePage() {
         if (cancelled) return;
 
         setTeamOptions((json.data?.teams ?? []).map((item: any) => ({ label: String(item.label), value: String(item.id) })));
-        setYearOptions((json.data?.years ?? []).map((item: any) => ({ label: String(item.label), value: String(item.id) })));
+        setYearOptions(dedupeOptionsByLabel((json.data?.years ?? []).map((item: any) => ({ label: String(item.label), value: String(item.id) }))));
         setCategoryOptions((json.data?.categories ?? []).map((item: any) => ({ label: String(item.label), value: String(item.id) })));
       } catch (error: any) {
         if (!cancelled) {
@@ -446,7 +373,8 @@ export default function AdminProjectCreatePage() {
     setState((prev) => ({ ...prev, file, previewUrl, uploading: true }));
 
     try {
-      const uploadedUrl = await uploadImage(file, usage);
+      const resized = await resizeImageForUpload(file, PROJECT_IMAGE_MAX_WIDTH[kind]);
+      const uploadedUrl = await uploadImage(resized, usage);
       setState((prev) => ({ ...prev, file, previewUrl, uploadedUrl, uploading: false }));
     } catch (error: any) {
       console.error(error);
@@ -498,8 +426,9 @@ export default function AdminProjectCreatePage() {
   const handleCreateYearTag = () => {
     const normalized = yearInput.trim();
     if (!normalized) return;
-    if (!/^\d{4}$/.test(normalized)) {
-      alert('연도는 4자리 숫자로 입력해주세요. 예: 2025');
+    const yearError = validateProjectYear(normalized);
+    if (yearError) {
+      alert(yearError);
       return;
     }
     setYearTag(normalized);
@@ -508,9 +437,10 @@ export default function AdminProjectCreatePage() {
   };
 
   const handleCreateCategoryTag = () => {
-    const normalized = categoryInput.trim();
+    const normalized = normalizeTagLabel(categoryInput);
     if (!normalized) return;
-    setCategoryTag(normalized);
+    // 대소문자·공백만 다른 기존 카테고리가 있으면 새로 만들지 않고 그것을 고른다.
+    setCategoryTag(findOptionByLabel(categoryOptions, normalized)?.label ?? normalized);
     setCategoryInput('');
     setOpenMenu('none');
   };
@@ -528,19 +458,20 @@ export default function AdminProjectCreatePage() {
               <div className="space-y-6">
                 <TitleField value={title} onChange={setTitle} />
 
-                <div className="relative">
+                <div className="relative" {...{ [FORM_SELECT_ATTR]: '' }}>
                   <SelectField
                     label="팀"
-                    placeholder={metaLoading ? '불러오는 중...' : '판매팀 선택'}
+                    placeholder={metaLoading ? '불러오는 중...' : '팀 선택'}
                     value={team?.label}
                     open={openMenu === 'team'}
                     onToggle={() => !metaLoading && setOpenMenu((prev) => (prev === 'team' ? 'none' : 'team'))}
                   />
                   {openMenu === 'team' ? (
                     <OptionListPanel
-                      header="팀 검색"
+                      searchPlaceholder="팀명 검색"
+                      emptyText="등록된 팀이 없습니다"
                       items={teamOptions}
-                      rowHeight="h-12"
+                      selectedValue={team?.value}
                       onSelect={(item) => {
                         setTeam(item);
                         setOpenMenu('none');
@@ -549,7 +480,7 @@ export default function AdminProjectCreatePage() {
                   ) : null}
                 </div>
 
-                <div className="relative">
+                <div className="relative" {...{ [FORM_SELECT_ATTR]: '' }}>
                   <SelectField
                     label="연도"
                     placeholder="연도 선택"
@@ -560,11 +491,12 @@ export default function AdminProjectCreatePage() {
                   />
                   {openMenu === 'year' ? (
                     <TagInputPanel
-                      placeholder="연도 입력"
+                      placeholder="연도 추가"
                       value={yearInput}
                       onChange={setYearInput}
                       onAdd={handleCreateYearTag}
                       items={yearOptions}
+                      selectedLabel={yearTag}
                       onSelectItem={(item) => {
                         setYearTag(item.label);
                         setYearInput('');
@@ -574,7 +506,7 @@ export default function AdminProjectCreatePage() {
                   ) : null}
                 </div>
 
-                <div className="relative">
+                <div className="relative" {...{ [FORM_SELECT_ATTR]: '' }}>
                   <SelectField
                     label="카테고리"
                     placeholder="태그 선택"
@@ -585,11 +517,12 @@ export default function AdminProjectCreatePage() {
                   />
                   {openMenu === 'category' ? (
                     <TagInputPanel
-                      placeholder="태그 선택"
+                      placeholder="카테고리 추가"
                       value={categoryInput}
                       onChange={setCategoryInput}
                       onAdd={handleCreateCategoryTag}
                       items={categoryOptions}
+                      selectedLabel={categoryTag}
                       onSelectItem={(item) => {
                         setCategoryTag(item.label);
                         setCategoryInput('');
