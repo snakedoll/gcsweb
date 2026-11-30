@@ -88,37 +88,29 @@ export default function AdminPage() {
 
         <div className="space-y-3">
           <AdminMenuSection
-            title="판매 관리"
-            items={[
-              { label: '상품글 관리', href: '/admin/product' },
-              { label: 'Fund주문 관리', href: '#' },
-              { label: '현장판매 관리', href: '/admin/onsite' },
-              { label: '상품 리뷰 관리', href: '#' },
-            ]}
+            title="글 관리"
+            items={[{ label: '아카이브 관리', href: '/admin/project' }]}
           />
 
           <AdminMenuSection
             title="사용자 관리"
-            items={[
-              { label: '회원 관리', href: '/admin/members' },
-              { label: '팀 관리', href: '/admin/team' },
-            ]}
-          />
-
-          <AdminMenuSection
-            title="글 관리"
-            items={[
-              { label: 'About GCS 관리', href: '#' },
-              { label: 'Project 관리', href: '/admin/project' },
-            ]}
+            items={[{ label: '회원·팀 관리', href: '/admin/members' }]}
           />
 
           <AdminMenuSection
             title="설정"
             items={[
-              { label: '데이터', href: '/admin/data' },
               { label: '약관 관리', href: '/admin/terms' },
               { label: '삭제된 항목', href: '#' },
+            ]}
+          />
+
+          <AdminMenuSection
+            title="판매 관리"
+            items={[
+              { label: '상품글 관리', href: '/admin/product' },
+              { label: '현장판매 관리', href: '/admin/onsite' },
+              { label: '데이터', href: '/admin/data' },
             ]}
           />
         </div>
