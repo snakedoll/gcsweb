@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { NavBar } from "@/components/layout";
 import SearchBar from "@/components/ui/common/SearchBar";
+import { useTimedToast, useToastFromQuery } from "@/components/ui/common/TimedToast";
 import UserManageTabs from "@/components/ui/admin/UserManageTabs";
 import { formatPhoneWithHyphen } from "@/lib/format-phone";
 import { cn } from "@/lib/utils";
@@ -38,8 +39,14 @@ const SAMPLE_MEMBERS: Member[] = [
   { id: "4", name: "이웅희", phone: "01044444444", role: "general" },
 ];
 
+const TOAST_MESSAGES: Record<string, string> = {
+  "member-deleted": "삭제되었습니다.",
+};
+
 export default function AdminMembersPage() {
   const router = useRouter();
+  const { toast, showToast } = useTimedToast();
+  useToastFromQuery(TOAST_MESSAGES, showToast);
   const [members, setMembers] = useState<Member[]>(
     process.env.NODE_ENV === "development" ? SAMPLE_MEMBERS : []
   );
@@ -93,6 +100,7 @@ export default function AdminMembersPage() {
     <div className="flex min-h-screen w-full flex-col">
       <NavBar variant="title-back" title="사용자 관리" onBack={() => router.push("/admin")} />
       <UserManageTabs active="members" />
+      {toast}
 
       <div className="flex-1 bg-neutral-3 px-4 py-4">
         <div className="w-full max-w-[375px] mx-auto space-y-4">

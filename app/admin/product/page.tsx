@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { NavBar } from '@/components/layout';
 import SearchBar from '@/components/ui/common/SearchBar';
 import Productcard from '@/components/ui/admin/product/Productcard';
 import Filter from '@/components/ui/admin/product/Filter';
-import ToastMessage from '@/components/ui/common/ToastMessage';
+import { useTimedToast, useToastFromQuery } from '@/components/ui/common/TimedToast';
 import { formatDate, formatPrice } from '@/lib/utils';
 
 type ProductType = 0 | 1 | 2;
@@ -61,29 +61,19 @@ function calcProgressPercent(currentAmount: number | null, goalAmount: number | 
   return Math.max(0, Math.min(100, Math.round((current / goal) * 100)));
 }
 
+const TOAST_MESSAGES: Record<string, string> = {
+  updated: '상품글이 수정되었습니다.',
+};
+
 export default function AdminProductPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState<ProductTabKey>('all');
   const [products, setProducts] = useState<AdminProductItem[]>([]);
   const [listLoading, setListLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    const toast = searchParams.get('toast');
-    if (toast === 'updated') {
-      setToastMessage('상품글이 수정되었습니다.');
-      router.replace('/admin/product');
-    }
-  }, [searchParams, router]);
-
-  useEffect(() => {
-    if (!toastMessage) return;
-    const timer = setTimeout(() => setToastMessage(null), 3000);
-    return () => clearTimeout(timer);
-  }, [toastMessage]);
+  const { toast, showToast } = useTimedToast();
+  useToastFromQuery(TOAST_MESSAGES, showToast);
 
   useEffect(() => {
     let cancelled = false;
@@ -200,11 +190,7 @@ export default function AdminProductPage() {
   return (
     <div className="min-h-screen bg-neutral-3 font-pretendard">
       <div className="mx-auto w-full max-w-[375px] bg-neutral-3 relative">
-        {toastMessage ? (
-          <div className="pointer-events-none fixed left-0 right-0 top-[34px] z-50 mx-auto w-full max-w-[375px] px-4">
-            <ToastMessage message={toastMessage} />
-          </div>
-        ) : null}
+        {toast}
 
         <NavBar variant="title-back" title="상품글 관리" onBack={() => router.push('/admin')} />
 

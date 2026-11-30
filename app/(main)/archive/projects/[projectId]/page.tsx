@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { BottomTabBar, NavBar } from '@/components/layout';
 import { ArchiveCard2, ProfileAvatar } from '@/components/ui';
-import TimedToast from '@/components/ui/common/TimedToast';
+import { useTimedToast } from '@/components/ui/common/TimedToast';
 import { useUser } from '@/hooks/useUser';
 import { PROFILE_AVATAR_ATTR, PROFILE_BOUNDS_ATTR } from '@/components/ui/archive/project/ProfileAvatar';
 
@@ -74,7 +74,7 @@ export default function ArchiveProjectDetailPage({
   const [project, setProject] = useState<ArchiveProjectDetail | null>(null);
   const [togglingScrap, setTogglingScrap] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
-  const [toast, setToast] = useState<{ id: number; message: string } | null>(null);
+  const { toast, showToast } = useTimedToast();
 
   useEffect(() => {
     let cancelled = false;
@@ -121,8 +121,6 @@ export default function ArchiveProjectDetailPage({
     document.addEventListener('pointerdown', handlePointerDown);
     return () => document.removeEventListener('pointerdown', handlePointerDown);
   }, [selectedMemberId]);
-
-  const showToast = (message: string) => setToast({ id: Date.now(), message });
 
   const handleBack = () => {
     if (enteredFromOutside()) {
@@ -259,7 +257,7 @@ export default function ArchiveProjectDetailPage({
           )}
         </main>
 
-        {toast ? <TimedToast key={toast.id} message={toast.message} onDone={() => setToast(null)} /> : null}
+        {toast}
 
         <div className="sticky bottom-0 z-20 mt-auto">
           <BottomTabBar variant="archive" />

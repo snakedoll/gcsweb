@@ -2,13 +2,13 @@
 
 import { NavBar } from '@/components/layout';
 import FloatingButton from '@/components/ui/button/FloatingButton';
-import ToastMessage from '@/components/ui/common/ToastMessage';
+import { useTimedToast, useToastFromQuery } from '@/components/ui/common/TimedToast';
 import { useUser } from '@/hooks/useUser';
 import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 
 type ProductItem = {
@@ -196,12 +196,16 @@ function ProductListView({ products }: { products: ProductItem[] }) {
   );
 }
 
+const TOAST_MESSAGES: Record<string, string> = {
+  'update-requested': '상품글 수정이 요청되었습니다.',
+};
+
 function MyProductsPageContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { profile, isLoading, isAuthenticated } = useUser();
   const hasPermission = profile?.isSeller === true;
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { toast, showToast } = useTimedToast();
+  useToastFromQuery(TOAST_MESSAGES, showToast);
   const { data: products = [], isLoading: productsLoading } = useQuery({
     queryKey: ['mypage', 'my-products'],
     queryFn: fetchMyProducts,
@@ -214,15 +218,6 @@ function MyProductsPageContent() {
       router.replace('/login');
     }
   }, [isLoading, isAuthenticated, router]);
-
-  useEffect(() => {
-    const toast = searchParams.get('toast');
-    if (toast === 'update-requested') {
-      setToastMessage('상품글 수정이 요청되었습니다.');
-      const timer = setTimeout(() => setToastMessage(null), 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [searchParams]);
 
   if (isLoading || !isAuthenticated) {
     return (
@@ -243,11 +238,7 @@ function MyProductsPageContent() {
         </main>
       )}
       {hasPermission && !productsLoading && hasProducts && <ProductListView products={products} />}
-      {toastMessage ? (
-        <div className="pointer-events-none fixed inset-x-0 top-[54px] z-40 mx-auto w-full max-w-[375px] px-4">
-          <ToastMessage message={toastMessage} />
-        </div>
-      ) : null}
+      {toast}
     </div>
   );
 }

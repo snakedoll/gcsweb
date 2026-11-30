@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from 'react';
 import { signOut, useSession } from 'next-auth/react';
 import { NavBar } from '@/components/layout';
 import DeleteAccountModal from '@/components/ui/admin/memberTeamManagement/DeleteAccountModal';
-import ToastMessage from '@/components/ui/common/ToastMessage';
 import MemberProfileCard from '@/components/ui/admin/memberTeamManagement/MemberProfileCard';
 import { formatPhoneWithHyphen } from '@/lib/format-phone';
 
@@ -53,7 +52,6 @@ export default function AdminMemberDetailPage() {
   const [member, setMember] = useState<MemberDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [typeDropdownOpen, setTypeDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
@@ -138,12 +136,6 @@ export default function AdminMemberDetailPage() {
       <NavBar variant="title-back" title="사용자 세부정보" />
 
       <div className="flex w-full max-w-[375px] flex-1 flex-col px-4">
-        {toastMessage && (
-          <div className="pt-4">
-            <ToastMessage message={toastMessage} />
-          </div>
-        )}
-
         <div className="flex flex-col gap-6 py-6">
           {/* Profile Overview */}
           <MemberProfileCard
@@ -262,8 +254,7 @@ export default function AdminMemberDetailPage() {
         onConfirm={async () => {
           const res = await fetch(`/api/v1/admin/members/${id}`, { method: 'DELETE' });
           if (!res.ok) throw new Error('Failed to delete');
-          setToastMessage('삭제되었습니다.');
-          setTimeout(() => router.push('/admin/members'), 1000);
+          router.push('/admin/members?toast=member-deleted');
         }}
       />
     </div>
