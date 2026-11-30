@@ -108,6 +108,7 @@ npm run db:studio
   | `user@test.com` | 일반회원 |
   | `seller@test.com` | 판매자 (상점 `@teststore`, 시험 상품 포함) |
 
+- 로컬 DB로 `npm run dev`를 켜면 터미널에 테스트 계정과 바로 로그인 링크(`/dev/login?as=admin|user|seller`)가 뜬다. 운영에서는 `/dev/login`이 404다.
 - 환경변수 목록은 `.env.example`. `.env`는 git에 없어 새 PC에서 직접 만든다(없으면 Prisma P1012).
 - 경로 별칭 `@/*` = 저장소 루트 (tsconfig, vitest 동일).
 - Node 22 기준. 운영은 Railway 변수 `NIXPACKS_NODE_VERSION=22`, CI는 `.github/workflows/ci.yml`에서 22로 고정.

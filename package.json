@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "node scripts/dev-banner.mjs && next dev",
     "build": "prisma generate && next build",
     "start": "prisma migrate deploy && node prisma/seed.mjs --if-enabled && next start",
     "lint": "next lint",
