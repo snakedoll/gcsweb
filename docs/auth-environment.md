@@ -28,7 +28,7 @@
 | 이메일 로그인 | `POST /api/v1/auth/login`에 `{ email, password }`를 보내 실패 횟수·잠금을 처리한 뒤 기존 `signIn('credentials')`로 NextAuth 쿠키 세션을 만든다. API 응답의 access/refresh token을 별도 클라이언트 저장소에 보관하지 않는다. |
 | 로그인 실패 | `AUTH_FAILED`(401)는 실패 횟수, `ACCOUNT_LOCKED`(403)는 `meta.lockedUntil`과 재시도 차단, `SERVER_ERROR`(500)·네트워크·세션 생성 실패는 일반 오류로 처리한다. |
 | NextAuth | `lib/auth.ts`와 `types/next-auth.d.ts`는 upstream과 동일하다. `session.user.id`는 DB `User.id`; role은 `memberType === 2`일 때 `admin`, 그 외 `user`다. role에 `seller` 값은 없다. |
-| 판매관리 진입 | `/sales-management`와 모든 하위 경로에 서명·만료를 검증한 NextAuth 토큰의 유효한 `id`가 필요하다. 없으면 원래 경로/query를 `callbackUrl`에 담아 `/login`으로 이동한다. 로그인 후 같은 사이트의 절대 경로로 복귀한다. |
+| 판매관리 진입 | `/seller`와 모든 하위 경로에 서명·만료를 검증한 NextAuth 토큰의 유효한 `id`가 필요하다. 없으면 원래 경로/query를 `callbackUrl`에 담아 `/login`으로 이동한다. 로그인 후 같은 사이트의 절대 경로로 복귀한다. |
 | 판매자 판별 | upstream `lib/qrshop/store-api.ts`의 `requireStoreUser`는 로그인 사용자 누구나 허용한다. `lib/seller/store.ts`의 `getSellerContext`도 `session.user.id`만 요구한다. 팀 기반 `/api/user/profile.isSeller`를 QRshop 상점 권한으로 사용하지 않는다. |
 | API 권한 | UI 진입 검사는 API 인가를 대신하지 않는다. upstream 상점 조회·변경·삭제는 세션 사용자와 `Store.userId` 소유권을 검증하며 비소유자에게도 존재 여부를 숨기는 404 `NOT_FOUND`를 반환한다. 이번 작업에서는 서버 API를 수정·이관하지 않았다. |
 
@@ -51,7 +51,7 @@ main은 개발 DB와 위 설정을 준비한 뒤 비로그인 직접 진입 → 
 
 기본은 `NEXT_PUBLIC_SALES_MANAGEMENT_DATA_SOURCE="mock"`이다. 동일 origin에 upstream/main `c4ba954`의 상점·summary·QR API와 Store 스키마, 개발 DB, NextAuth 세션이 준비된 뒤 `api`로 설정하고 앱을 다시 실행/빌드해야 한다. 이 브랜치는 서버/스키마를 이관하지 않아 설정만 바꿔서는 실제 연동되지 않는다. URL query의 `state`는 API 모드를 바꾸지 않는다.
 
-API 모드의 `/sales-management/v2`와 `/store`는 본인 상점 조회, 중복 확인, 등록·수정·삭제, 집계와 서버 SVG QR을 사용한다. 변경·삭제·QR은 로그인한 사용자의 상점에 대해 `/api/v2/seller/store`(와 `/qrcode`)로 요청하고, `storeSlug`는 중복 검사와 요청 본문에 사용한다. 이름은 서버와 같이 공백 제거 후 1~16자, 식별자는 영문 소문자/숫자 4자 이상이다. 변경 응답의 서버 URL을 사용하고 QR은 열 때마다 현재 상점으로 다시 요청한다. 401·404·409와 네트워크 실패를 오류로 유지하며 Mock 성공으로 대체하지 않는다. 판매 이력이 있으면 삭제 버튼이 숨겨지고, 조회 이후 판매가 생긴 경우에도 서버의 `STORE_HAS_SALES` 거절을 표시한다.
+API 모드의 `/seller/home`과 `/seller/store`는 본인 상점 조회, 중복 확인, 등록·수정·삭제, 집계와 서버 SVG QR을 사용한다. 변경·삭제·QR은 로그인한 사용자의 상점에 대해 `/api/v2/seller/store`(와 `/qrcode`)로 요청하고, `storeSlug`는 중복 검사와 요청 본문에 사용한다. 이름은 서버와 같이 공백 제거 후 1~16자, 식별자는 영문 소문자/숫자 4자 이상이다. 변경 응답의 서버 URL을 사용하고 QR은 열 때마다 현재 상점으로 다시 요청한다. 401·404·409와 네트워크 실패를 오류로 유지하며 Mock 성공으로 대체하지 않는다. 판매 이력이 있으면 삭제 버튼이 숨겨지고, 조회 이후 판매가 생긴 경우에도 서버의 `STORE_HAS_SALES` 거절을 표시한다.
 
 ## v2 상품 API 연결 (세션05)
 
