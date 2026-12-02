@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStoreApiService } from './sales-management-store-api-service';
 
-const store = { storeId: 'db-id', name: '가게', storeSlug: 'abcd', storeUrl: 'https://example.com/QRshop/@abcd', hasSalesHistory: true };
+const store = { storeId: 'db-id', name: '가게', storeSlug: 'abcd', storeUrl: 'https://example.com/qrshop/@abcd', hasSalesHistory: true };
 const fetcher = vi.fn();
 const success = (data: unknown) => ({ status: 'success', data });
 function respond(body: unknown, status = 200) {
@@ -32,7 +32,7 @@ describe('upstream v2 상점 API 계약', () => {
     await service.saveStore({ name: ' 가게 ', storeIdentifier: 'abcd' });
     expect(fetcher).toHaveBeenLastCalledWith('/api/v2/seller/store', expect.objectContaining({ method: 'POST', body: JSON.stringify({ name: '가게', storeSlug: 'abcd' }) }));
     respond(success({ storeUrl: store.storeUrl, svg: '<svg>old</svg>' })); await service.getVisitorOrderQr();
-    const updated = { ...store, storeSlug: 'nextshop', storeUrl: 'https://example.com/QRshop/@nextshop', urlReissued: true };
+    const updated = { ...store, storeSlug: 'nextshop', storeUrl: 'https://example.com/qrshop/@nextshop', urlReissued: true };
     respond(success(updated));
     expect(await service.saveStore({ name: '가게', storeIdentifier: 'nextshop' })).toMatchObject({ id: 'db-id', visitorOrderUrl: updated.storeUrl });
     expect(fetcher).toHaveBeenLastCalledWith('/api/v2/seller/store', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ name: '가게', storeSlug: 'nextshop' }) }));

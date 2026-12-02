@@ -12,8 +12,7 @@ import PosHeader from './PosHeader';
 import { usePosSession } from './PosProvider';
 import pageStyles from './pos.module.css';
 import styles from './exposure.module.css';
-
-const root = '/sales-management/v2/pos';
+import { sellerRoutes } from '@/lib/routes';
 const assets = '/assets/sales-management/v2/pos/exposure';
 const removalHintKey = 'gcsweb:pos:exposure-removal-hint';
 const categoryName = (name: string) => name || '미분류';
@@ -143,7 +142,7 @@ export default function PosExposurePage({ mode }: { mode: 'edit' | 'add' }) {
     try {
       await service.saveExposure(draft);
       setDraft(null);
-      router.push(withOperationalStore(root, storeSlug));
+      router.push(withOperationalStore(sellerRoutes.pos, storeSlug));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '저장하지 못했어요. 다시 시도해주세요.');
     } finally { saving.current = false; setPending(false); }
@@ -162,7 +161,7 @@ export default function PosExposurePage({ mode }: { mode: 'edit' | 'add' }) {
       <div className={styles.heading}>
         <div><h1>{mode === 'edit' ? '포스 노출 상품' : '노출 상품 선택'}</h1>
           <span>{mode === 'edit' ? `노출 상품 ${visibleCount}개` : `미노출 상품 ${available.length}개`}</span></div>
-        <Link className={styles.actionLink} href={withOperationalStore(`${root}/${mode === 'edit' ? 'add' : 'edit'}`, storeSlug)}>
+        <Link className={styles.actionLink} href={withOperationalStore(mode === 'edit' ? sellerRoutes.exposureAdd : sellerRoutes.exposure, storeSlug)}>
           {mode === 'edit' ? '노출 상품 추가하기' : '포스 노출 상품 목록 보기'}
         </Link>
       </div>
@@ -209,7 +208,7 @@ export default function PosExposurePage({ mode }: { mode: 'edit' | 'add' }) {
             </div>
             <footer className={styles.footer}>
               <p><span className={styles.infoIcon}><Image src={`${assets}/info-mark.svg`} alt="" width={3.5} height={11.5} /></span>카테고리 순서와 상품 순서가 POS에 반영됩니다.</p>
-              <div><Button type="button" size="m" color="white" disabled={pending} onClick={() => { setDraft(null); router.push(withOperationalStore(root, storeSlug)); }}>취소</Button>
+              <div><Button type="button" size="m" color="white" disabled={pending} onClick={() => { setDraft(null); router.push(withOperationalStore(sellerRoutes.pos, storeSlug)); }}>취소</Button>
                 <Button type="button" size="m" color="orange" disabled={pending} onClick={save}>{pending ? '저장 중' : '저장'}</Button></div>
             </footer>
           </> : <>

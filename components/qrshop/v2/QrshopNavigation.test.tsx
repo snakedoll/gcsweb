@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearQrshopMockOrders, createQrshopMockService, qrshopMockService } from '@/lib/mocks/qrshop-service';
 import { qrshopQaProducts } from '@/lib/mocks/qrshop-data';
+import { savePaymentSession } from '@/lib/qrshop/payment-session';
 import QrshopOrderClient from './QrshopOrderClient';
-import QrshopPayClient from './QrshopPayClient';
 import QrshopResultClient from './QrshopResultClient';
 
 const navigation = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), query: '' }));
@@ -22,21 +22,7 @@ beforeEach(() => {
   sessionStorage.clear();
   clearQrshopMockOrders();
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
-
-async function createOrderThroughScreen() {
-  const view = render(<QrshopOrderClient />);
-  fireEvent.click(await screen.findByRole('button', { name: '무슨무슨 키링 BLACK ORANGE 담기' }));
-  fireEvent.click(screen.getByRole('button', { name: 'BLACK' }));
-  fireEvent.click(screen.getByRole('button', { name: '완료' }));
-  fireEvent.click(screen.getByRole('checkbox'));
-  fireEvent.click(screen.getByRole('button', { name: '결제하기' }));
-  await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(expect.stringMatching(/^\/QRshop\/pay\?orderId=.+/)));
-  const payUrl = new URL(navigation.push.mock.lastCall![0], 'https://example.test');
-  navigation.query = payUrl.search;
-  view.unmount();
-  return payUrl;
-}
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('QRshop v2 화면 연결', () => {
   it.each([
@@ -147,6 +133,7 @@ describe('QRshop v2 화면 연결', () => {
   });
 
   it('품절 탭에서 품절 상품은 선택할 수 없고 판매 중인 옵션은 결제한다', async () => {
+    const createOrder = vi.spyOn(qrshopMockService, 'createOrder');
     render(<QrshopOrderClient />);
 
     fireEvent.click(await screen.findByRole('button', { name: '품절' }));
@@ -162,7 +149,9 @@ describe('QRshop v2 화면 연결', () => {
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: '결제하기' }));
 
-    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(expect.stringMatching(/^\/QRshop\/pay\?orderId=.+/)));
+    await waitFor(() => expect(createOrder).toHaveBeenCalledWith(expect.objectContaining({
+      lines: [expect.objectContaining({ productName: '무슨무슨 키링', option: 'BLACK' })],
+    })));
   });
 
   it.each(['무슨무슨 키링 BLACK ORANGE 품절', '옵션이 없는 기본 상품 품절'])('%s 카드를 눌러도 모달이나 담기 동작이 없다', async cardName => {
@@ -270,66 +259,19 @@ describe('QRshop v2 화면 연결', () => {
     expect(navigation.push).not.toHaveBeenCalled();
   });
 
-  it('상품 주문부터 결제 완료와 처음으로 이동까지 v2 주소를 유지한다', async () => {
-    const payUrl = await createOrderThroughScreen();
-    const pay = render(<QrshopPayClient />);
-    fireEvent.click(await screen.findByRole('button', { name: '결제 완료하기' }));
-    await waitFor(() => expect(navigation.replace).toHaveBeenLastCalledWith(`/QRshop/result${payUrl.search}`));
-    pay.unmount();
-
-    render(<QrshopResultClient />);
-    expect(await screen.findByRole('heading', { name: '결제가 완료되었습니다' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '처음으로' }));
-    expect(navigation.push).toHaveBeenLastCalledWith('/QRshop');
-  });
-
-  it('실패 결제 결과는 결제 페이지를 교체하고 뒤로가기로 돌아갈 수 있다', async () => {
-    const payUrl = await createOrderThroughScreen();
-    const pay = render(<QrshopPayClient />);
-    fireEvent.click(await screen.findByRole('button', { name: '결제 실패 상태 확인' }));
-    await waitFor(() => expect(navigation.replace).toHaveBeenLastCalledWith(`/QRshop/result${payUrl.search}`));
-    pay.unmount();
-
-    render(<QrshopResultClient />);
-    expect(await screen.findByRole('heading', { name: '결제가 실패되었습니다.' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '처음으로' })).not.toBeInTheDocument();
-  });
-
-  it('품절 환불에서 상품 목록으로 돌아올 때 직전 주문 옵션과 수량을 복원한다', async () => {
-    const payUrl = await createOrderThroughScreen();
-    const order = await qrshopMockService.getOrder(payUrl.searchParams.get('orderId')!);
-    vi.spyOn(qrshopMockService, 'getOrder').mockResolvedValueOnce({
-      ...order, status: 'canceled', failureCode: 'STOCK_SHORTAGE',
-      lines: order.lines.map(line => ({ ...line, soldOut: true })),
-    });
-    const result = render(<QrshopResultClient />);
-    await screen.findByRole('heading', { name: '해당 상품 품절로 전체 결제가 취소되었습니다.' });
-    result.unmount();
-    navigation.query = '';
-    render(<QrshopOrderClient />);
-    const cart = await screen.findByRole('list', { name: '선택 상품 목록' });
-    expect(within(cart).getByText('BLACK')).toBeInTheDocument();
-    expect(within(cart).getByText('1')).toBeInTheDocument();
-    expect(screen.getByRole('checkbox')).not.toBeChecked();
-  });
-
   it('완료 주문이 4개 이상이면 상품 목록만 스크롤하고 결제 요약은 고정한다', async () => {
-    const order = await qrshopMockService.createOrder({
-      buyerName: '현장 주문',
-      buyerPhone: '',
-      paymentMethod: 'on-site',
-      lines: Array.from({ length: 4 }, (_, index) => ({
-        productId: `product-${index + 1}`,
-        productName: `긴상품명줄바꿈확인을위한상품이름입니다 ${index + 1}`,
-        option: '아주 긴 옵션명이 들어오는 경우에도 수량과 다음 행이 겹치지 않게 표시',
-        quantity: 1,
-        unitPrice: 10_000,
-      })),
-    });
-    await qrshopMockService.processPayment(order.orderId, 'success');
-    navigation.query = `?orderId=${order.orderId}`;
+    savePaymentSession('order1', { storeSlug: 'shop1234', guestToken: 'token', payment: { storeId: 'ps1', channelKey: 'ch1', orderName: '주문' } });
+    const items = Array.from({ length: 4 }, (_, index) => ({
+      name: `긴상품명줄바꿈확인을위한상품이름입니다 ${index + 1}`,
+      optionName: '아주 긴 옵션명이 들어오는 경우에도 수량과 다음 행이 겹치지 않게 표시',
+      unitPrice: 10_000, quantity: 1, soldOut: false,
+    }));
+    const paid = { orderId: 'order1', orderNo: 7, paymentAmount: 40_000, paymentStatus: 'PAID', failureCode: null, failureMessage: null,
+      orderedAt: '2026-11-07T00:00:00Z', store: { name: '상점', storeSlug: 'shop1234' }, items };
+    const ok = (data: unknown) => ({ ok: true, status: 200, json: async () => ({ status: 'success', data }) });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(ok({ verified: true })).mockResolvedValueOnce(ok(paid)));
 
-    render(<QrshopResultClient />);
+    render(<QrshopResultClient storeSlug="shop1234" orderId="order1" />);
 
     const list = await screen.findByRole('list', { name: '완료 주문 상품 목록' });
     expect(list).toHaveClass('max-h-[343px]', 'overflow-y-auto');

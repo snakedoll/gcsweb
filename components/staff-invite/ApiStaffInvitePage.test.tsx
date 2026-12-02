@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import Page from '@/app/sales-management/v2/staff/join/[inviteCode]/page';
+import Page from '@/app/seller/staff/invite/[inviteCode]/page';
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
@@ -42,7 +42,7 @@ it('다른 기기에서 승인한 상태를 갱신하고 초대받은 상점의 
   expect(router.replace).not.toHaveBeenCalled();
 
   await act(async () => vi.advanceTimersByTimeAsync(4000));
-  expect(router.replace).toHaveBeenCalledExactlyOnceWith('/sales-management/v2/pos?storeSlug=shop123');
+  expect(router.replace).toHaveBeenCalledExactlyOnceWith('/seller/pos?storeSlug=shop123');
   await act(async () => vi.advanceTimersByTimeAsync(4000));
   expect(fetch).toHaveBeenCalledTimes(4);
 });
@@ -52,7 +52,7 @@ it('초대 조회에 로그인이 필요하면 초대 화면 복귀 주소를 �
   await act(async () => render(<Page params={{ inviteCode: 'testcode' }} searchParams={{}} />));
   const destination = new URL(router.replace.mock.calls[0][0], 'http://test.local');
   expect(destination.pathname).toBe('/login');
-  expect(destination.searchParams.get('callbackUrl')).toBe('/sales-management/v2/staff/join/testcode');
+  expect(destination.searchParams.get('callbackUrl')).toBe('/seller/staff/invite/testcode');
 });
 
 it('초대 조회의 404를 유효하지 않은 초대로 표시한다', async () => {

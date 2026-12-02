@@ -1,15 +1,19 @@
 import { getToken } from 'next-auth/jwt';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { legacyRedirect } from '@/lib/legacy-routes';
 
 export async function middleware(request: NextRequest) {
-  const pathname = request.nextUrl.pathname;
-  const isSalesManagement = pathname === '/sales-management' || pathname.startsWith('/sales-management/');
-  if (!isSalesManagement && !pathname.startsWith('/admin')) {
+  const { pathname, searchParams } = request.nextUrl;
+  const legacy = legacyRedirect(pathname, searchParams);
+  if (legacy) return NextResponse.redirect(new URL(legacy, request.url), 308);
+
+  const isSeller = pathname === '/seller' || pathname.startsWith('/seller/');
+  if (!isSeller && !pathname.startsWith('/admin')) {
     return NextResponse.next();
   }
   if (process.env.NEXT_PUBLIC_SALES_MANAGEMENT_DATA_SOURCE !== 'api'
-    && /^\/sales-management\/v2\/staff\/join\/[^/]+\/?$/.test(pathname)) {
+    && /^\/seller\/staff\/invite\/[^/]+\/?$/.test(pathname)) {
     return NextResponse.next();
   }
 
@@ -18,9 +22,9 @@ export async function middleware(request: NextRequest) {
     secret: process.env.NEXTAUTH_SECRET,
   });
 
-  if (!token || (isSalesManagement && (typeof token.id !== 'string' || !token.id.trim()))) {
+  if (!token || (isSeller && (typeof token.id !== 'string' || !token.id.trim()))) {
     const loginUrl = new URL('/login', request.url);
-    if (isSalesManagement) {
+    if (isSeller) {
       loginUrl.searchParams.set('callbackUrl', `${pathname}${request.nextUrl.search}`);
     }
     return NextResponse.redirect(loginUrl);
@@ -30,5 +34,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/sales-management/:path*'],
+  matcher: ['/admin/:path*', '/seller/:path*', '/sales-management/:path*', '/QRshop/:path*'],
 };

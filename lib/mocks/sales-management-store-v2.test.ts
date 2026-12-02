@@ -20,13 +20,13 @@ describe('v2 판매 이력과 상점 서비스', () => {
   it('상점 수정은 내부 ID와 이력을 유지하고 본인 아이디를 허용한다', async () => {
     const service = createMockLandingV2Service();
     const store = (await service.getStore())!;
-    expect(store.visitorOrderUrl).toBe(`${window.location.origin}/QRshop?store=ybbybby0308`);
+    expect(store.visitorOrderUrl).toBe(`${window.location.origin}/qrshop/@ybbybby0308`);
     expect(await service.checkStoreIdentifier(store.storeIdentifier)).toBe(true);
     const saved = await service.saveStore({ name: '변경된 상점', storeIdentifier: 'newshop123' });
     expect(saved).toMatchObject({ id: store.id, hasSalesHistory: true, name: '변경된 상점' });
     expect((await service.getSellerSummary()).store).toEqual(saved);
     expect(await service.getVisitorOrderQr()).toMatchObject({
-      isMock: true, visitorOrderUrl: `${window.location.origin}/QRshop?store=newshop123`,
+      isMock: true, visitorOrderUrl: `${window.location.origin}/qrshop/@newshop123`,
       imageUrl: expect.stringMatching(/^data:image\/png;base64,/),
     });
     const snapshot = await service.getStore(); snapshot!.hasSalesHistory = false;

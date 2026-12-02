@@ -14,7 +14,7 @@ const at = (iso: string) => new Date(iso);
 describe('buildStaffInviteUrl', () => {
   it('NEXTAUTH_URL 기준 직원 초대 화면 주소', () => {
     vi.stubEnv('NEXTAUTH_URL', 'https://www.gcsweb.kr/');
-    expect(buildStaffInviteUrl('abc123')).toBe('https://www.gcsweb.kr/sales-management/v2/staff/join/abc123');
+    expect(buildStaffInviteUrl('abc123')).toBe('https://www.gcsweb.kr/seller/staff/invite/abc123');
   });
 });
 
@@ -67,7 +67,7 @@ describe('loadStaffSnapshot', () => {
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { storeId: 's1', status: { in: ['PENDING', 'APPROVED'] } } }),
     );
-    expect(snapshot.inviteUrl).toBe('https://www.gcsweb.kr/sales-management/v2/staff/join/code');
+    expect(snapshot.inviteUrl).toBe('https://www.gcsweb.kr/seller/staff/invite/code');
     expect(snapshot.pending.map((m) => m.id)).toEqual(['p2', 'p1']);
     expect(snapshot.registered.map((m) => m.id)).toEqual(['a2', 'a1']);
   });

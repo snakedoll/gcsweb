@@ -35,7 +35,7 @@ describe('QrshopCartPanel', () => {
     expect(screen.getAllByText('15,000원')).toHaveLength(2);
     expect(screen.queryByLabelText('주문자 이름')).not.toBeInTheDocument();
     expect(screen.queryByText('온라인 결제')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '쇼핑몰 이용약관 보기' })).toHaveAttribute('href', '/QRshop/terms');
+    expect(screen.getByRole('link', { name: '쇼핑몰 이용약관 보기' })).toHaveAttribute('href', '/qrshop/terms');
 
     fireEvent.click(screen.getByRole('button', { name: '결제하기' }));
     expect(props.onSubmit).toHaveBeenCalledOnce();

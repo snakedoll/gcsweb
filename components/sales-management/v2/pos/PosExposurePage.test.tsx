@@ -30,10 +30,10 @@ function setup() {
   const source = { getProducts: async () => ({ items: products, total: products.length, newestProductId: null }), getCategories: async () => ['엽서', '키링', '노트'] };
   const service = createMockPosService(source);
   function Routes() {
-    const [path, setPath] = useState('/sales-management/v2/pos/edit');
+    const [path, setPath] = useState('/seller/pos/exposure');
     navigation.push.mockImplementation(setPath);
-    return path.endsWith('/edit') ? <PosExposurePage key="edit" mode="edit" />
-      : path.endsWith('/add') ? <PosExposurePage key="add" mode="add" /> : <PosPage />;
+    return path.endsWith('/exposure/add') ? <PosExposurePage key="add" mode="add" />
+      : path.endsWith('/exposure') ? <PosExposurePage key="edit" mode="edit" /> : <PosPage />;
   }
   render(<PosProvider service={service}><Routes /></PosProvider>);
   return { service, products };

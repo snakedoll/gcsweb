@@ -6,7 +6,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { salesApiErrorMessage } from '@/lib/services/sales-management-store-api-service';
 import type { SalesProduct, SalesStore } from '@/types/sales-management';
 import { useRequiredSalesManagementV2Service } from '../SalesManagementV2Provider';
-import ProductsShell, { productAssets, productsPath } from './ProductsShell';
+import { sellerRoutes } from '@/lib/routes';
+import ProductsShell, { productAssets } from './ProductsShell';
 import ProductGrid from './ProductGrid';
 import ProductDialog from './ProductDialog';
 import ProductForm from './ProductForm';
@@ -48,9 +49,9 @@ export default function ProductsPage({ form = false, productId }: { form?: boole
   return <ProductsShell form={form}>
     {error ? <p role="alert" className={styles.empty}>{error} <button onClick={() => { setError(''); void refresh().catch(error => setError(salesApiErrorMessage(error, '상품을 불러오지 못했어요. 다시 시도해주세요.'))); }}>다시 불러오기</button></p>
       : !data ? <p role="status" className={styles.empty}>상품을 불러오는 중입니다.</p>
-      : !data.store ? <p className={styles.empty}>상점을 먼저 등록해주세요. <Link href="/sales-management/v2?state=empty">판매 관리 홈으로</Link></p>
+      : !data.store ? <p className={styles.empty}>상점을 먼저 등록해주세요. <Link href={`${sellerRoutes.home}?state=empty`}>판매 관리 홈으로</Link></p>
       : form ? <>
-        {productId && !editing ? <p className={styles.empty}>상품을 찾을 수 없어요. <Link href={productsPath}>전체 상품으로</Link></p>
+        {productId && !editing ? <p className={styles.empty}>상품을 찾을 수 없어요. <Link href={sellerRoutes.products}>전체 상품으로</Link></p>
           : <ProductForm key={productId ?? 'new'} product={editing} storeId={data.store.id} categories={data.categories}
             service={service} onSaved={saved => {
               if (!editing) setNewestProductId(saved.id);

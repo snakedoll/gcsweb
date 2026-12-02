@@ -31,7 +31,7 @@ describe('전체 주문조회', () => {
     expect(screen.getByText(/실제 결제 취소·환불 및 상품 재고 변경은 실행되지/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '전체 주문 조회' }));
     expect(screen.getByRole('link', { name: '전체 주문 조회' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: '현장 포스' })).toHaveAttribute('href', '/sales-management/v2/pos');
+    expect(screen.getByRole('link', { name: '현장 포스' })).toHaveAttribute('href', '/seller/pos');
     expect(screen.getByRole('button', { name: '직원 관리' })).toBeEnabled();
   });
   it('환불완료만 조회하고 상품/옵션 검색을 필터와 결합한다', async () => {

@@ -1,6 +1,7 @@
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
+import { qrshopRoutes } from '@/lib/routes';
 
 /**
  * 판매자 본인 상점 조회 헬퍼.
@@ -39,9 +40,9 @@ export async function getSellerContext(): Promise<SellerContext> {
   return { ok: true, userId, store };
 }
 
-/** 방문객이 QR로 진입할 주문 URL. 실제 규칙이 확정되면 여기만 고치면 된다. */
+/** 방문객이 QR로 진입할 상점 화면 주소(같은 사이트 안 경로). */
 export function buildVisitorOrderUrl(storeSlug: string) {
-  return `/QRshop?store=${encodeURIComponent(storeSlug)}`;
+  return qrshopRoutes.store(storeSlug);
 }
 
 /** KST 기준 오늘 0시~24시를 UTC Date 범위로 돌려준다. */

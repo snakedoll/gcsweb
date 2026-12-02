@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import { z } from 'zod';
+import { qrshopRoutes } from '@/lib/routes';
 import { getSiteOrigin } from '@/lib/site-origin';
 
 export const STORE_NAME_MAX_LENGTH = 16;
@@ -41,7 +42,7 @@ export function getStoreOrigin(): string {
 
 /** 방문객용 QR샵 URL. `@`는 URL에만 붙고 DB의 storeSlug에는 저장하지 않는다. */
 export function buildStoreUrl(storeSlug: string, origin: string = getStoreOrigin()): string {
-  return `${origin}/QRshop/@${storeSlug}`;
+  return `${origin}${qrshopRoutes.store(storeSlug)}`;
 }
 
 type StoreRow = { storeId: string; name: string; storeSlug: string };

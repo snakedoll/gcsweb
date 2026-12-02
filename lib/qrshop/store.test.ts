@@ -81,13 +81,13 @@ describe('createStoreSchema / updateStoreSchema', () => {
 
 describe('storeUrl', () => {
   it('storeSlug 앞에 @를 붙여 조립한다', () => {
-    expect(buildStoreUrl('itzang', 'https://example.com')).toBe('https://example.com/QRshop/@itzang');
+    expect(buildStoreUrl('itzang', 'https://example.com')).toBe('https://example.com/qrshop/@itzang');
   });
 
   it('NEXTAUTH_URL 끝의 슬래시를 정리한다', () => {
     vi.stubEnv('NEXTAUTH_URL', 'https://example.com//');
     expect(getStoreOrigin()).toBe('https://example.com');
-    expect(buildStoreUrl('itzang')).toBe('https://example.com/QRshop/@itzang');
+    expect(buildStoreUrl('itzang')).toBe('https://example.com/qrshop/@itzang');
   });
 
   it('운영에서 NEXTAUTH_URL이 없으면 에러를 던진다', () => {
@@ -111,7 +111,7 @@ describe('응답 변환', () => {
       storeId: 's1',
       name: '열반급행',
       storeSlug: 'nirvanaexpress',
-      storeUrl: 'https://example.com/QRshop/@nirvanaexpress',
+      storeUrl: 'https://example.com/qrshop/@nirvanaexpress',
     });
     expect(toStoreDetail(store, true)).toMatchObject({ createdAt: '2026-10-02T00:00:00.000Z', hasSalesHistory: true });
     expect(toStoreDetail(store, false).hasSalesHistory).toBe(false);
@@ -120,7 +120,7 @@ describe('응답 변환', () => {
 
 describe('generateStoreQrSvg', () => {
   it('SVG 문자열을 만든다', async () => {
-    const svg = await generateStoreQrSvg('https://example.com/QRshop/@itzang');
+    const svg = await generateStoreQrSvg('https://example.com/qrshop/@itzang');
     expect(svg).toContain('<svg');
     expect(svg).toContain('</svg>');
   });

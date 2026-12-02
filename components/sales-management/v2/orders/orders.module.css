@@ -43,7 +43,6 @@
 .items[data-expanded="true"] { padding: 8px 0 0; overflow-wrap: anywhere; white-space: normal; }
 .itemsToggle { color: var(--color-neutral-8); font-size: 13px; text-decoration: underline; }
 .itemsToggle[aria-expanded="true"] { margin-bottom: 8px; }
-.mobileBoard { display: none; }
 .bold { font-weight: 700; color: var(--color-neutral-12); }
 .refund { width: 80px; height: 36px; border: 1px solid var(--color-neutral-5); border-radius: 8px; color: var(--color-neutral-10); background: var(--color-neutral-2); font-weight: 700; cursor: pointer; }
 .refundState { display: inline-grid; place-items: center; width: 80px; min-height: 36px; border: 1px solid var(--color-neutral-5); border-radius: 8px; color: var(--color-neutral-8); background: var(--color-neutral-3); font-size: 13px; }
@@ -82,9 +81,6 @@ dialog.refundDialog::backdrop { background: rgb(0 0 0 / .3); }
 .refundToast { position: fixed; z-index: 30; top: 88px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: 10px; width: max-content; max-width: calc(100% - 32px); padding: 9px 16px; border-radius: 8px; background: var(--color-neutral-10); color: #f2f4f6; font-size: 17px; font-weight: 700; line-height: 1.5; text-align: center; pointer-events: none; }
 .refundInfo { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex-shrink: 0; }
 @media (max-width: 760px) {
-  .page:not([data-api="true"]) .body { display: none; }
-  .mobileBoard { display: block; padding: 16px; }
-  .mobileBoard a { color: var(--color-orange-10); text-decoration: underline; }
   .filters { flex-wrap: wrap; gap: 12px; }
   .search { flex-basis: 100%; }
   .dateRow h2 { font-size: 19px; }

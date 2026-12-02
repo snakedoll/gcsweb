@@ -9,6 +9,7 @@ import { applyPosDiscount, createPosLine, getPosStock, posLineDiscount, posLineK
 import { formatWon } from '@/lib/utils';
 import type { SalesProduct } from '@/types/sales-management';
 import { withOperationalStore } from '@/lib/services/sales-management-api-client';
+import { sellerRoutes } from '@/lib/routes';
 import { usePosSession, usePosService } from './PosProvider';
 import PosDiscountForm from './PosDiscountForm';
 import PosHeader from './PosHeader';
@@ -190,7 +191,7 @@ export default function PosPage({ service: providedService, accountId }: { servi
             <button type="button" aria-pressed={category === null} onClick={() => setCategory(null)}>전체</button>
             {categories.map(name => <button key={name} type="button" aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>)}
           </div>
-          <Link href={withOperationalStore("/sales-management/v2/pos/edit", storeSlug)} className={styles.edit}>편집</Link>
+          <Link href={withOperationalStore(sellerRoutes.exposure, storeSlug)} className={styles.edit}>편집</Link>
         </div>
 
         {loadError ? <div role="alert" className={styles.empty}>
@@ -200,7 +201,7 @@ export default function PosPage({ service: providedService, accountId }: { servi
             try { setProducts(await service.getCatalog()); } catch { setLoadError(true); }
           }}>다시 불러오기</Button>
         </div> : !products ? <p role="status" className={styles.empty}>상품을 불러오는 중입니다.</p>
-          : !products.length ? <div className={styles.empty}><p>노출 중인 상품이 없습니다.</p><Link href="/sales-management/v2/products">상품 관리로 이동</Link></div>
+          : !products.length ? <div className={styles.empty}><p>노출 중인 상품이 없습니다.</p><Link href={sellerRoutes.products}>상품 관리로 이동</Link></div>
             : <ul className={styles.grid} aria-label="POS 상품 목록">
               {products.filter(product => category === null || product.category === category).map(product => {
                 const optionStock = product.options.reduce((sum, option) => sum + Math.max(0, option.stock), 0);

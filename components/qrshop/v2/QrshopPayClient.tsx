@@ -1,25 +1,22 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { emptyQrshopBuyer, getQrshopBuyer, type QrshopBuyer } from '@/lib/qrshop/buyer-profile';
 import Button from '@/components/ui/button/Button';
-import { qrshopMockService } from '@/lib/mocks';
+import { qrshopRoutes } from '@/lib/routes';
 import { createQrshopApiService } from '@/lib/services/qrshop-api-service';
 import { formatWon } from '@/lib/utils';
 import type { QrshopOrderResult, QrshopPaymentOutcome, QrshopPaymentState } from '@/types/qrshop';
 import QrshopStateView from './QrshopStateView';
 
-export default function QrshopPayClient() {
+export default function QrshopPayClient({ storeSlug, orderId }: { storeSlug: string; orderId: string }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { data: session, status: sessionStatus } = useSession();
-  const orderId = searchParams.get('orderId');
-  const storeSlug = searchParams.get('storeSlug');
-  const service = useMemo(() => storeSlug === null ? qrshopMockService : createQrshopApiService(storeSlug), [storeSlug]);
-  const catalogUrl = storeSlug === null ? '/QRshop' : `/QRshop?storeSlug=${encodeURIComponent(storeSlug)}`;
-  const resultUrl = `/QRshop/result?orderId=${encodeURIComponent(orderId ?? '')}${storeSlug === null ? '' : `&storeSlug=${encodeURIComponent(storeSlug)}`}`;
+  const service = useMemo(() => createQrshopApiService(storeSlug), [storeSlug]);
+  const catalogUrl = qrshopRoutes.store(storeSlug);
+  const resultUrl = qrshopRoutes.order(storeSlug, orderId);
   const inFlight = useRef(false);
   const activePayment = useRef<AbortController | null>(null);
   const [checking, setChecking] = useState(false);
@@ -135,9 +132,9 @@ export default function QrshopPayClient() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col px-4 pb-[max(28px,env(safe-area-inset-bottom))] pt-20">
       <div className="flex flex-col items-center text-center">
-        <span className="rounded-full bg-orange-1 px-3 py-1 typo-body-xsmall-bold text-orange-7">{storeSlug === null ? 'Mock 결제' : '온라인 결제'}</span>
+        <span className="rounded-full bg-orange-1 px-3 py-1 typo-body-xsmall-bold text-orange-7">온라인 결제</span>
         <h1 className="typo-heading-small mt-4 text-neutral-12">결제를 진행해 주세요</h1>
-        <p className="typo-body-small mt-1 text-neutral-8">{storeSlug === null ? '실제 결제나 카드 승인은 발생하지 않습니다.' : '결제창에서 결제를 진행한 뒤 서버에서 결과를 확인합니다.'}</p>
+        <p className="typo-body-small mt-1 text-neutral-8">결제창에서 결제를 진행한 뒤 서버에서 결과를 확인합니다.</p>
       </div>
 
       <section aria-label="결제할 주문" className="mt-8 rounded-lg bg-white p-4">
@@ -169,11 +166,10 @@ export default function QrshopPayClient() {
       </label>}
 
       {error || paymentState === 'failed' || order.status === 'failed' ? <p role="alert" className="mt-4 rounded-lg bg-orange-1 p-3 typo-body-xsmall text-orange-10">{error ?? order.failureMessage ?? '결제에 실패했습니다. 다시 시도해 주세요.'}</p> : null}
-      {paymentState === 'processing' ? <div role="status" className="mt-6 text-center typo-body-small text-neutral-8">{storeSlug === null ? '가짜 결제 승인을 확인하는 중입니다…' : '결제 결과를 확인하는 중입니다…'}</div> : null}
+      {paymentState === 'processing' ? <div role="status" className="mt-6 text-center typo-body-small text-neutral-8">결제 결과를 확인하는 중입니다…</div> : null}
 
       <div className="mt-auto space-y-2 pt-10">
-        <Button color="orange" disabled={paymentState === 'processing' || !profileReady} onClick={() => void process('success')}>{paymentState === 'processing' ? '처리 중…' : checking ? '결제 상태 다시 확인' : order.status === 'failed' ? '결제 다시 시도' : storeSlug === null ? '결제 완료하기' : '결제창 열기'}</Button>
-        {storeSlug === null && <Button color="white" disabled={paymentState === 'processing'} onClick={() => void process('failure')}>결제 실패 상태 확인</Button>}
+        <Button color="orange" disabled={paymentState === 'processing' || !profileReady} onClick={() => void process('success')}>{paymentState === 'processing' ? '처리 중…' : checking ? '결제 상태 다시 확인' : order.status === 'failed' ? '결제 다시 시도' : '결제창 열기'}</Button>
         <button type="button" disabled={paymentState === 'processing'} className="w-full py-2 typo-body-xsmall text-neutral-8" onClick={() => router.push(catalogUrl)}>상품 선택으로 돌아가기</button>
       </div>
     </main>

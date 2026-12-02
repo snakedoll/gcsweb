@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { qrshopMockService } from '@/lib/mocks/qrshop-service';
 import { PAYMENT_SESSION_MISSING } from '@/lib/qrshop/payment-session';
-import QrshopStorePage from '@/app/QRshop/(v2)/[storeSlug]/page';
+import QrshopStorePage from '@/app/qrshop/[storeSlug]/page';
 import QrshopOrderClient from './QrshopOrderClient';
 import QrshopPayClient from './QrshopPayClient';
 import QrshopResultClient from './QrshopResultClient';
@@ -127,7 +127,7 @@ describe('QRshop 실제 카탈로그 경계', () => {
     fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
     fireEvent.click(await screen.findByRole('button', { name: '티셔츠 담기' }));
     submit();
-    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/QRshop/pay?orderId=api-order&storeSlug=shop1234'));
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/qrshop/@shop1234/orders/api-order/payment'));
     expect(fetcher).toHaveBeenCalledTimes(4);
     expect(createOrder).not.toHaveBeenCalled();
     expect(navigation.push.mock.calls.flat().join('')).not.toContain('private-token');
@@ -188,28 +188,12 @@ describe('QRshop 실제 카탈로그 경계', () => {
     expect(navigation.push).not.toHaveBeenCalled();
   });
 
-  it.each([QrshopPayClient, QrshopResultClient])('실제 상점의 결제/결과 직접 진입에서도 Mock 주문을 조회하지 않는다', async Client => {
-    navigation.query = '?storeSlug=shop1234&orderId=qr-existing-mock';
+  it.each([QrshopPayClient, QrshopResultClient])('결제/결과 직접 진입에서도 Mock 주문을 조회하지 않는다', async Client => {
     const getOrder = vi.spyOn(qrshopMockService, 'getOrder');
-    render(<Client />);
+    render(<Client storeSlug="shop1234" orderId="qr-existing-mock" />);
     expect(await screen.findByText(PAYMENT_SESSION_MISSING)).toBeInTheDocument();
     expect(getOrder).not.toHaveBeenCalled();
     expect(screen.queryByText('Mock 결제')).not.toBeInTheDocument();
-  });
-  it.each([QrshopPayClient, QrshopResultClient])('기존 Mock 주문을 표시하다 실제 상점으로 전환해도 이전 결제 UI를 즉시 숨긴다', async Client => {
-    navigation.query = '?orderId=qr-existing-mock';
-    vi.spyOn(qrshopMockService, 'getOrder').mockResolvedValue({
-      orderId: 'qr-existing-mock', orderCode: '123', status: Client === QrshopPayClient ? 'pending' : 'paid', totalAmount: 1000,
-      lines: [], buyerName: '', buyerPhone: '', paymentMethod: 'online', createdAt: '2026-11-07T00:00:00Z',
-    });
-    const view = render(<Client />);
-    await screen.findByText('123');
-    navigation.query = '?storeSlug=shop1234&orderId=qr-existing-mock';
-    view.rerender(<Client />);
-    expect(await screen.findByText(PAYMENT_SESSION_MISSING)).toBeInTheDocument();
-    expect(screen.queryByText('123')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '결제 완료하기' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: '결제가 완료되었습니다' })).not.toBeInTheDocument();
   });
 
 });

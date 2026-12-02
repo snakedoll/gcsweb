@@ -7,7 +7,7 @@ import StorePage from './StorePage';
 import { StoreApiError } from '@/lib/services/sales-management-store-api-service';
 
 const push = vi.hoisted(() => vi.fn());
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), usePathname: () => '/sales-management/v2/products', useSearchParams: () => new URLSearchParams() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), usePathname: () => '/seller/store', useSearchParams: () => new URLSearchParams() }));
 beforeEach(() => {
   push.mockReset();
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
@@ -93,7 +93,7 @@ describe('v2 상점 수정·삭제', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('삭제 실패');
     expect((await service.getProducts()).total).toBe(36);
     fireEvent.click(screen.getByRole('button', { name: '확인' }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/sales-management/v2'));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/seller/home'));
     expect(remove).toHaveBeenCalledTimes(2);
     view.rerender(<SalesManagementV2Provider service={service}><SalesManagementLandingV2 /></SalesManagementV2Provider>);
     expect(await screen.findByText('아직 상점이 등록되지 않았어요!')).toBeInTheDocument();

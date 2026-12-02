@@ -8,10 +8,11 @@ import { readMockStaffInviteRequest, requestMockStaffInvite, subscribeToMockStaf
 import { createPosStaffInviteApiService } from '@/lib/services/pos-staff-api-service';
 import type { PosStaffInvite, PosStaffInviteStatus } from '@/lib/services/pos-staff-service';
 import { StoreApiError, withOperationalStore } from '@/lib/services/sales-management-api-client';
+import { sellerRoutes } from '@/lib/routes';
 import styles from './staff-invite.module.css';
 
 const assets = '/assets/sales-management/v2/pos/staff-invite';
-const posPath = '/sales-management/v2/pos';
+const posPath = sellerRoutes.pos;
 const refreshInterval = 4000;
 
 function useSentNotice() {
@@ -52,8 +53,7 @@ export default function StaffInvitePage({ valid, storeName, previewFailure = fal
   useEffect(() => {
     if (!approved || redirecting.current) return;
     redirecting.current = true;
-    const mobile = window.matchMedia?.('(max-width: 760px)').matches;
-    router.replace(mobile ? `${posPath}/order-board` : posPath);
+    router.replace(posPath);
   }, [approved, router]);
 
   async function submit() {
@@ -99,7 +99,7 @@ export function ApiStaffInvitePage({ inviteCode }: { inviteCode: string }) {
       return true;
     }
     if (error.status === 401) {
-      const callbackUrl = `/sales-management/v2/staff/join/${encodeURIComponent(inviteCode)}`;
+      const callbackUrl = sellerRoutes.staffInvite(inviteCode);
       router.replace(`/login?${new URLSearchParams({ callbackUrl })}`);
       return true;
     }

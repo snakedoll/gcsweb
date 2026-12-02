@@ -219,13 +219,12 @@ describe('POS 기본 화면', () => {
     fireEvent.click(screen.getByRole('button', { name: 'QR shop 도움말' }));
     expect(screen.getByRole('note')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '직원 관리' })).toBeEnabled();
-    expect(screen.getByRole('link', { name: '편집' })).toHaveAttribute('href', '/sales-management/v2/pos/edit');
+    expect(screen.getByRole('link', { name: '편집' })).toHaveAttribute('href', '/seller/pos/exposure');
     const menu = screen.getByRole('button', { name: '현장 포스' });
     fireEvent.click(menu);
     const links = within(screen.getByRole('navigation', { name: '현장 운영 화면' })).getAllByRole('link');
     expect(links.map(link => [link.textContent, link.getAttribute('href')])).toEqual([
-      ['전체 주문 조회', '/sales-management/v2/orders'],
-      ['주문서 보드', '/sales-management/v2/pos/order-board'],
+      ['전체 주문 조회', '/seller/orders'],
     ]);
     links[0].focus();
     fireEvent.keyDown(links[0], { key: 'Escape' });
@@ -256,7 +255,7 @@ describe('POS 기본 화면', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('불러오지 못했어요');
     fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
     expect(await screen.findByText('노출 중인 상품이 없습니다.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '상품 관리로 이동' })).toHaveAttribute('href', '/sales-management/v2/products');
+    expect(screen.getByRole('link', { name: '상품 관리로 이동' })).toHaveAttribute('href', '/seller/products');
     expect(screen.getByRole('button', { name: '결제완료' })).toBeDisabled();
   });
 });

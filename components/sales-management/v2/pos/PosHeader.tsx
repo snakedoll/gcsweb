@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import ToggleSwitch from '@/components/ui/button/ToggleSwitch';
+import { sellerRoutes } from '@/lib/routes';
 import { withOperationalStore } from '@/lib/services/sales-management-api-client';
 import { usePosSession } from './PosProvider';
 import PosStaffPanel from './PosStaffPanel';
@@ -104,12 +105,11 @@ export default function PosHeader({ pending = false, initialHelp = true, page = 
           <span>{titles[page]}</span><Image src={`${assets}/down.svg`} alt="" width={24} height={24} />
         </button></h1>
         <nav id="pos-navigation" aria-label="현장 운영 화면" className={styles.menu} hidden={!menuOpen}>
-          {page !== 'pos' && <Link href={withOperationalStore('/sales-management/v2/pos', storeSlug)} onClick={() => setMenuOpen(false)}>{titles.pos}</Link>}
-          <Link href={withOperationalStore('/sales-management/v2/orders', storeSlug)} aria-current={page === 'orders' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{titles.orders}</Link>
-          {!apiMode && <Link href="/sales-management/v2/pos/order-board" aria-current={page === 'board' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{titles.board}</Link>}
+          {page !== 'pos' && <Link href={withOperationalStore(sellerRoutes.pos, storeSlug)} onClick={() => setMenuOpen(false)}>{titles.pos}</Link>}
+          <Link href={withOperationalStore(sellerRoutes.orders, storeSlug)} aria-current={page === 'orders' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{titles.orders}</Link>
           {page === 'orders' && session?.role !== 'STAFF' && <>
-            <Link href="/sales-management/v2">판매 관리 홈</Link>
-            <Link href="/sales-management/v2/products">상품 관리</Link>
+            <Link href={sellerRoutes.home}>판매 관리 홈</Link>
+            <Link href={sellerRoutes.products}>상품 관리</Link>
           </>}
         </nav>
       </div>
