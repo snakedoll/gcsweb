@@ -1,5 +1,5 @@
 // 테스트 계정과 QR샵 시험 데이터 시드. 로컬 DB와 PR 미리보기 DB에서 같은 계정·데이터를 쓴다.
-// 여러 번 실행해도 같은 상태로 맞춘다. 시험 상품은 없을 때만 만들어 PR에서 바꾼 재고·순서를 덮지 않는다.
+// 여러 번 실행해도 같은 상태로 맞춘다. 시험 상품·주문·직원 요청은 없을 때만 만들어 PR에서 바꾼 데이터를 덮지 않는다.
 //
 // 명령어: npx prisma db seed
 // 배포(npm start)에서는 `--if-enabled`로 돌며, 실행 조건이 아니면 아무것도 하지 않고 넘어간다.
@@ -117,6 +117,71 @@ async function seedProducts(prisma, storeId) {
   console.log(`✓ 시험 상품 ${created}개 추가 (이미 있는 상품은 그대로)`);
 }
 
+// 전체 주문 조회 확인용 주문. 상점에 주문이 하나도 없을 때만 오늘 날짜로 만든다(재고는 건드리지 않음).
+const ORDERS = [
+  { no: 1, method: 'ON_SITE', onsite: 'CARD', status: 'PAID', items: [['엽서 A', null, 2, 1000]] },
+  { no: 2, method: 'ONLINE', onsite: null, status: 'PAID', items: [['키링', '빨강', 1, 5500]] },
+  { no: 3, method: 'ON_SITE', onsite: 'CASH', status: 'PAID', refundPending: true, items: [['스티커', null, 3, 500]] },
+  { no: 4, method: 'ON_SITE', onsite: 'TRANSFER', status: 'CANCELED', cancelReason: 'SELLER_REFUND', items: [['엽서 A', null, 1, 1000]] },
+];
+
+/** 주문 일자 키(KST YYMMDD). lib/qrshop/order-number.ts의 getOrderTimeKey와 같은 규칙. */
+function orderTimeKey(date) {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: '2-digit', month: '2-digit', day: '2-digit' }).formatToParts(date);
+  const part = (type) => parts.find((item) => item.type === type).value;
+  return `${part('year')}${part('month')}${part('day')}`;
+}
+
+async function seedOrders(prisma, storeId) {
+  if (await prisma.orderNumber.count({ where: { storeId } })) {
+    console.log('✓ 시험 주문: 이미 주문이 있어 건너뜀');
+    return;
+  }
+  const now = new Date();
+  const key = orderTimeKey(now);
+  for (const order of ORDERS) {
+    const items = [];
+    for (const [name, optionName, quantity, price] of order.items) {
+      const product = await prisma.onsiteProduct.findFirst({ where: { storeId, name }, select: { productId: true } });
+      const option = optionName && product
+        ? await prisma.onsiteProductOption.findFirst({ where: { productId: product.productId, name: optionName }, select: { optionId: true } })
+        : null;
+      items.push({
+        quantity, price,
+        onsiteProductId: product?.productId ?? null, onsiteOptionId: option?.optionId ?? null,
+        onsiteProductName: name, onsiteOptionName: optionName,
+      });
+    }
+    await prisma.order.create({
+      data: {
+        paymentAmount: items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+        paymentMethod: order.method,
+        onsitePaymentType: order.onsite,
+        buyerType: 'GUEST',
+        paymentStatus: order.status,
+        paidAt: now, orderDate: now,
+        ...(order.refundPending ? { refundRequestedAt: now, refundRestoreStock: false } : {}),
+        ...(order.cancelReason ? { cancelReason: order.cancelReason, canceledAt: now, refundRestoreStock: false } : {}),
+        items: { create: items },
+        orderNumber: { create: { storeId, type: 'ONSITE', orderNo: order.no, orderTimeKey: key } },
+      },
+    });
+  }
+  console.log(`✓ 시험 주문 ${ORDERS.length}건 추가 (오늘 날짜)`);
+}
+
+// 직원 관리 확인용: 일반회원이 판매자 상점에 권한을 요청한 상태(승인 대기). 이미 요청 기록이 있으면 그대로 둔다.
+async function seedStaffRequest(prisma, storeId) {
+  const user = await prisma.user.findUnique({ where: { email: 'user@test.com' }, select: { id: true } });
+  if (!user) return;
+  await prisma.storeStaff.upsert({
+    where: { storeId_userId: { storeId, userId: user.id } },
+    update: {},
+    create: { storeId, userId: user.id, status: 'PENDING' },
+  });
+  console.log('✓ 시험 직원: user@test.com 승인 대기 (기록이 있으면 그대로)');
+}
+
 async function main() {
   const ifEnabled = process.argv.includes('--if-enabled');
   const refusal = refusalReason();
@@ -128,9 +193,16 @@ async function main() {
   const prisma = new PrismaClient();
   try {
     const password = await bcrypt.hash(PASSWORD, 10);
+    const seededStores = [];
     for (const account of ACCOUNTS) {
       const store = await upsertAccount(prisma, password, account);
       if (store) await seedProducts(prisma, store.storeId);
+      if (store) seededStores.push(store.storeId);
+    }
+    // 일반회원 계정이 만들어진 뒤에 직원 요청·주문을 넣는다.
+    for (const storeId of seededStores) {
+      await seedOrders(prisma, storeId);
+      await seedStaffRequest(prisma, storeId);
     }
     console.log(`비밀번호: ${PASSWORD}`);
   } finally {
