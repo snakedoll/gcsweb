@@ -2,3 +2,4 @@
 .body { min-height: calc(100dvh - 72px); }
 .fullBody { min-height: 100dvh; }
 .body p, .fullBody p { color: var(--color-neutral-12); font-size: 17px; font-weight: 700; line-height: 1.5; }
+.body button, .fullBody button { width: auto; }
