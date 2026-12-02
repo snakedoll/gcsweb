@@ -9,7 +9,6 @@ export interface SalesOrder {
   paymentMethod: OrderPaymentMethod;
   paymentAmount: number;
   refundStatus: 'none' | 'pending' | 'refunded' | 'soldout_refunded';
-  refundReason?: 'sold-out';
   refundRestoreStock?: boolean;
   stockNotRestored?: number;
 }

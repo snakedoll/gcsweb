@@ -185,13 +185,13 @@ describe('상품 관리 v2 화면', () => {
     expect(within(cards()[5]).getByRole('link')).toHaveAttribute('href', expect.stringContaining('landing-product-7/edit'));
     expect((await service.getProducts()).total).toBe(6);
   });
-  it.each(['image/jpeg', 'image/png'])('%s 이미지와 최대 허용 용량을 처리하고 같은 파일을 재선택한다', async type => {
+  it.each([['image/jpeg', 'sample.jpg'], ['image/png', 'sample.png']])('%s 이미지와 최대 허용 용량을 처리하고 같은 파일을 재선택한다', async (type, fileName) => {
     await ready({ form: true, count: 0 });
     const input = screen.getByLabelText('상품 이미지 선택');
-    expect(input).toHaveAttribute('accept', 'image/jpeg,image/png');
-    expect(input).toHaveAccessibleDescription('JPEG,PNG / 50MB 이하');
-    const file = new File(['image'], 'sample', { type });
-    Object.defineProperty(file, 'size', { value: 50 * 1024 * 1024 });
+    expect(input).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp');
+    expect(input).toHaveAccessibleDescription('JPEG,PNG,WebP / 10MB 이하');
+    const file = new File(['image'], fileName, { type });
+    Object.defineProperty(file, 'size', { value: 10 * 1024 * 1024 });
     for (let i = 0; i < 2; i++) {
       fireEvent.change(input, { target: { files: [file] } });
       await waitFor(() => expect(screen.getByAltText('상품 이미지 미리보기')).toHaveAttribute('src', expect.stringContaining(`data:${type}`)));
@@ -201,10 +201,10 @@ describe('상품 관리 v2 화면', () => {
       expect(screen.queryByRole('button', { name: '상품 이미지 삭제' })).not.toBeInTheDocument();
     }
   });
-  it.each([['image/gif', 1], ['text/plain', 1], ['image/png', 50 * 1024 * 1024 + 1]])('허용하지 않는 파일 %s/%i는 토스트를 표시하고 기존 이미지를 유지한다', async (type, size) => {
+  it.each([['image/gif', 1], ['text/plain', 1], ['image/png', 10 * 1024 * 1024 + 1]])('허용하지 않는 파일 %s/%i는 토스트를 표시하고 기존 이미지를 유지한다', async (type, size) => {
     await ready({ form: true, id: 'landing-product-1', count: 1 });
     const src = screen.getByAltText('상품 이미지 미리보기').getAttribute('src');
-    const file = new File(['image'], 'sample', { type });
+    const file = new File(['image'], 'sample.png', { type });
     Object.defineProperty(file, 'size', { value: size });
     fireEvent.change(screen.getByLabelText('상품 이미지 선택'), { target: { files: [file] } });
     expect(screen.getByRole('alert')).toHaveTextContent('업로드 할 수 없는 파일입니다. 파일 형식이나 용량을 확인해주세요.');

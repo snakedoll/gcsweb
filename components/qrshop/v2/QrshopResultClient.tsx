@@ -90,7 +90,7 @@ export default function QrshopResultClient({ storeSlug, orderId }: { storeSlug: 
       <div role="group" aria-label="결제 결과 요약" className="mt-auto shrink-0">
         <div className="mb-[26px] flex items-center justify-between typo-body-small-bold"><span className="text-neutral-12">결제 금액</span><span className="text-orange-6">{formatWon(order.totalAmount)}</span></div>
         <Button className="h-[45px] rounded-[4px]" color="orange" onClick={() => {
-          if (service.dataSource === 'api' && storeSlug && order.storeSlug === storeSlug) {
+          if (storeSlug && order.storeSlug === storeSlug) {
             rememberCatalogOrder(storeSlug, { orderId: order.orderId, orderedAt: order.createdAt });
           }
           router.push(catalogUrl);

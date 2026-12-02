@@ -31,7 +31,6 @@ function StepIcon({ plus = false }: { plus?: boolean }) {
 export default function PosPage({ service: providedService, accountId }: { service?: PosService; accountId?: string }) {
   const service = usePosService(providedService);
   const storeSlug = usePosSession()?.storeSlug;
-  const apiMode = service.dataSource === 'api';
   const [products, setProducts] = useState<SalesProduct[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [category, setCategory] = useState<string | null>(null);
@@ -230,7 +229,6 @@ export default function PosPage({ service: providedService, accountId }: { servi
                 </li>;
               })}
             </ul>}
-        {!apiMode && <p className={styles.mockNote}>Mock 모드 · 실제 결제 및 QR샵에는 반영되지 않습니다.</p>}
         {optionProduct && <>
           <div className={styles.optionBackdrop} role="presentation" onClick={closeOptions} />
           <section className={styles.optionPanel} role="dialog" aria-labelledby="pos-option-title">
@@ -305,7 +303,7 @@ export default function PosPage({ service: providedService, accountId }: { servi
                 aria-pressed={method === item.id} onClick={() => setMethod(item.id)}>{item.label}</Button>)}
             </div>
             <div className={styles.paymentActions}>
-              {!apiMode && <Button ref={discountTrigger} type="button" color="beige" disabled={!discountable.length || pending} onClick={() => {
+              {process.env.NEXT_PUBLIC_POS_DISCOUNT === 'true' && <Button ref={discountTrigger} type="button" color="beige" disabled={!discountable.length || pending} onClick={() => {
                 setOptionProduct(null);
                 setDiscountSelection(new Set());
               }}>할인</Button>}
@@ -320,11 +318,10 @@ export default function PosPage({ service: providedService, accountId }: { servi
       {notice.soldOut && <span className={styles.toastIcon}><Image src="/assets/sales-management/v2/orders/refund-info.svg" alt="" width={21.5} height={21.5} /></span>}
       {notice.text}
     </div>}
-    {receipt && <LandingDialog label={apiMode ? "결제완료" : "Mock 결제완료"} onDismiss={() => { if (!pending) setReceipt(null); }} className={styles.receipt}>
+    {receipt && <LandingDialog label="결제완료" onDismiss={() => { if (!pending) setReceipt(null); }} className={styles.receipt}>
       <h2>결제가 완료되었습니다</h2><p>주문번호 {receipt.orderCode}</p>
       <p>{methods.find(item => item.id === receipt.paymentMethod)?.label} · {formatWon(receipt.totalAmount)}</p>
       <ul>{receipt.lines.map(line => <li key={posLineKey(line)}>{line.productName}{line.option ? ` (${line.option})` : ''} / {line.quantity}개</li>)}</ul>
-      {!apiMode && <p className={styles.receiptNote}>Mock 처리이며 실제 결제·주문 및 재고에는 반영되지 않습니다.</p>}
       <Button type="button" color="orange" disabled={pending} onClick={() => setReceipt(null)}>확인</Button>
     </LandingDialog>}
   </div>;

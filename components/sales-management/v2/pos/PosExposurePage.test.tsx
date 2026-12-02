@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createMockPosService } from '@/lib/mocks/pos-service';
+import { createMockPosStaffService } from '@/lib/mocks/pos-staff-service';
 import type { PosProduct } from '@/lib/services/pos-service';
 import PosProvider from './PosProvider';
 import PosExposurePage from './PosExposurePage';
@@ -35,7 +36,7 @@ function setup() {
     return path.endsWith('/exposure/add') ? <PosExposurePage key="add" mode="add" />
       : path.endsWith('/exposure') ? <PosExposurePage key="edit" mode="edit" /> : <PosPage />;
   }
-  render(<PosProvider service={service}><Routes /></PosProvider>);
+  render(<PosProvider service={service} staffService={createMockPosStaffService()}><Routes /></PosProvider>);
   return { service, products };
 }
 const editReady = () => screen.findByRole('table', { name: '노출 상품 구성' });

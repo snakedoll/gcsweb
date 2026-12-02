@@ -29,12 +29,14 @@ async function ready(service = createMockPosStaffService(initial)) {
   render(<PosStaffPanel service={service} />);
   await screen.findByLabelText('승인 대기 2명');
   fireEvent.click(trigger());
+  await waitFor(() => expect(within(panel()).queryByText('직원 정보를 불러오는 중입니다.')).not.toBeInTheDocument());
   return service;
 }
 
 describe('POS 직원 관리 패널', () => {
   it('헤더에서 열고 닫기·Escape 취소 시 포커스를 돌려준다', async () => {
-    render(<PosHeader initialHelp={false} />);
+    const posService = createMockPosService({ getProducts: async () => ({ items: [], total: 0, newestProductId: null }) });
+    render(<PosProvider service={posService} staffService={createMockPosStaffService(initial)}><PosHeader initialHelp={false} /></PosProvider>);
     await screen.findByLabelText('승인 대기 2명');
     trigger().focus(); fireEvent.click(trigger());
     expect(panel()).toHaveFocus();
@@ -94,7 +96,7 @@ describe('POS 직원 관리 패널', () => {
     render(<PosStaffPanel service={service} />);
     fireEvent.click(trigger());
     expect(within(panel()).getByRole('status')).toHaveTextContent('불러오는 중');
-    expect(within(panel()).getByRole('button', { name: 'Mock 직원 초대 링크 복사' })).toBeDisabled();
+    expect(within(panel()).getByRole('button', { name: '직원 초대 링크 복사' })).toBeDisabled();
     expect(await screen.findByRole('alert')).toHaveTextContent('불러오지 못했어요');
     expect(screen.queryByLabelText(/승인 대기 \d명/)).not.toBeInTheDocument();
     click('다시 불러오기');
@@ -102,16 +104,16 @@ describe('POS 직원 관리 패널', () => {
     expect(within(panel()).getByRole('heading', { name: '승인 대기 (2)' })).toBeInTheDocument();
   });
 
-  it.each([true, false])('Mock 링크 복사의 성공(%s)·실패를 알리고 재시도한다', async success => {
+  it.each([true, false])('링크 복사의 성공(%s)·실패를 알리고 재시도한다', async success => {
     const writeText = vi.fn().mockImplementationOnce(() => success ? Promise.resolve() : Promise.reject(new Error('권한 없음'))).mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     await ready();
-    click('Mock 직원 초대 링크 복사');
-    expect(await screen.findByRole('status')).toHaveTextContent(success ? '실제 직원 초대에는 사용할 수 없습니다.' : '직접 선택해 복사');
+    click('직원 초대 링크 복사');
+    expect(await screen.findByRole('status')).toHaveTextContent(success ? '직원 초대 링크를 복사했어요.' : '직접 선택해 복사');
     expect(writeText).toHaveBeenCalledWith(initial.inviteUrl);
-    click('Mock 직원 초대 링크 복사');
+    click('직원 초대 링크 복사');
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
-    expect(await screen.findByRole('status')).toHaveTextContent('Mock 초대 링크를 복사');
+    expect(await screen.findByRole('status')).toHaveTextContent('직원 초대 링크를 복사했어요.');
     expect(screen.getByLabelText('직원 초대 링크')).toHaveAttribute('readonly');
   });
 
@@ -123,7 +125,9 @@ describe('POS 직원 관리 패널', () => {
     }
     render(<PosProvider service={posService} staffService={createMockPosStaffService(initial)}><Route /></PosProvider>);
     await screen.findByLabelText('승인 대기 2명');
-    fireEvent.click(trigger()); click('정서윤 승인');
+    fireEvent.click(trigger());
+    await waitFor(() => expect(within(panel()).queryByText('직원 정보를 불러오는 중입니다.')).not.toBeInTheDocument());
+    click('정서윤 승인');
     await screen.findByLabelText('승인 대기 1명');
     click('직원 관리 닫기');
     fireEvent.click(screen.getByRole('button', { name: '헤더 재진입' }));
@@ -133,12 +137,12 @@ describe('POS 직원 관리 패널', () => {
   });
 
   it('같은 브라우저의 Mock 요청을 목록에 반영하고 승인한다', async () => {
-    render(<PosStaffPanel />);
+    render(<PosStaffPanel service={createMockPosStaffService()} />);
     await screen.findByLabelText('승인 대기 2명');
     fireEvent.click(trigger());
     const url = new URL(MOCK_STAFF_INVITE_PATH, window.location.origin).href;
     expect(screen.getByLabelText('직원 초대 링크')).toHaveValue(url);
-    expect(screen.getByRole('link', { name: /Mock 초대 링크 열기/ })).toHaveAttribute('href', url);
+    expect(screen.getByRole('link', { name: /초대 링크 열기/ })).toHaveAttribute('href', url);
 
     await act(async () => { await requestMockStaffInvite(); });
     await screen.findByLabelText('승인 대기 3명');

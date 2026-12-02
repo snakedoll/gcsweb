@@ -28,7 +28,7 @@ async function ready(service = createMockLandingV2Service()) {
 
 describe('판매관리 랜딩 v2', () => {
   it('상점 미등록 시 상점 등록만 안내하고 바로가기를 제한한다', async () => {
-    render(<SalesManagementLandingV2 mockState="empty" />);
+    render(<SalesManagementLandingV2 service={createMockLandingV2Service('empty')} />);
     expect(await screen.findByRole('link', { name: '상점 등록 하러가기' })).toHaveAttribute('href', '/seller/store');
     expect(screen.queryByRole('link', { name: '상품 등록 하러가기' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'QR 발급받기' })).not.toBeInTheDocument();
@@ -214,7 +214,7 @@ describe('판매관리 랜딩 v2', () => {
   });
 
   it('조회 중 로딩을 표시하고 오류 시 v2 재진입 링크를 제공한다', async () => {
-    render(<SalesManagementLandingV2 mockState="error" />);
+    render(<SalesManagementLandingV2 service={createMockLandingV2Service('error')} />);
     expect(screen.getByRole('status', { name: '판매 관리 정보를 불러오는 중' })).toBeInTheDocument();
     expect(await screen.findByRole('alert')).toHaveTextContent('판매 관리 정보를 불러오지 못했어요.');
     expect(screen.getByRole('link', { name: '다시 불러오기' })).toHaveAttribute('href', '/seller/home');

@@ -39,7 +39,7 @@ export default function StorePage() {
 function StoreForm({ initialStore, service }: { initialStore: SalesStore | null; service: SalesManagementV2Service }) {
   const router = useRouter();
   const [editing, setEditing] = useState(true);
-  const form = useStoreForm(service, initialStore, true, () => setEditing(false));
+  const form = useStoreForm(service, initialStore, () => setEditing(false));
   const store = form.registeredStore;
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState('');
@@ -67,7 +67,7 @@ function StoreForm({ initialStore, service }: { initialStore: SalesStore | null;
           <label htmlFor="store-identifier">상점 아이디{editing && <span aria-hidden="true">*</span>}</label>
           <div className={styles.identifier}>
             <div className={styles.inputWithIcon}><input autoComplete="off" id="store-identifier" value={editing ? form.input.storeIdentifier : store?.storeIdentifier ?? ''} readOnly={!editing}
-              required={editing} maxLength={service.dataSource === 'api' ? undefined : 20} onChange={event => form.updateInput('storeIdentifier', event.target.value)}
+              required={editing} onChange={event => form.updateInput('storeIdentifier', event.target.value)}
               placeholder="상점 아이디를 입력해주세요." aria-invalid={Boolean(identifierError)} aria-describedby={editing ? 'store-identifier-help' : undefined} />
               {editing && (identifierError ? <span className={styles.statusIcon} role="img" aria-label="아이디 확인 오류"><Image src="/assets/icons/filled/Filled/Danger.svg" alt="" width={20} height={20} /></span>
                 : form.identifierStatus === 'available' ? <span className={styles.statusIcon} role="img" aria-label="사용 가능한 아이디"><Image className={styles.successIcon} src="/assets/icons/icon-check-success.svg" alt="" width={20} height={20} /></span> : null)}

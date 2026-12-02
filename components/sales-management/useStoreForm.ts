@@ -7,24 +7,21 @@ type IdentifierStatus = 'idle' | 'checking' | 'available' | 'unavailable' | 'err
 
 const initialInput: StoreFormInput = { name: '', storeIdentifier: '' };
 
-function validateStoreInput(input: StoreFormInput, v2: boolean, api: boolean) {
+function validateStoreInput(input: StoreFormInput) {
   const errors: Partial<Record<keyof StoreFormInput, string>> = {};
 
   const nameLength = [...input.name.trim()].length;
-  if (api ? nameLength < 1 || nameLength > 16 : nameLength < 2) {
-    errors.name = api ? '상점명은 1~16자 입력해주세요.' : '상점명은 2자 이상 입력해주세요.';
-  }
+  if (nameLength < 1 || nameLength > 16) errors.name = '상점명은 1~16자 입력해주세요.';
 
-  if (!(api ? /^[a-z0-9]{4,}$/ : v2 ? /^[a-z0-9]{4,20}$/ : /^[a-z0-9-]{3,20}$/).test(input.storeIdentifier)) {
-    errors.storeIdentifier = api ? '영문 소문자와 숫자로 4자 이상 입력해주세요.' : v2 ? '영문 소문자와 숫자로 4~20자 입력해주세요.' : '영문 소문자, 숫자, 하이픈으로 3~20자 입력해주세요.';
+  if (!/^[a-z0-9]{4,}$/.test(input.storeIdentifier)) {
+    errors.storeIdentifier = '영문 소문자와 숫자로 4자 이상 입력해주세요.';
   }
 
   return errors;
 }
 
-export function useStoreForm(service: Pick<SalesManagementService, 'checkStoreIdentifier' | 'saveStore'> & { dataSource?: 'api' | 'mock' },
-  initialStore: SalesStore | null = null, v2 = false, onSaved?: (store: SalesStore) => void) {
-  const api = service.dataSource === 'api';
+export function useStoreForm(service: Pick<SalesManagementService, 'checkStoreIdentifier' | 'saveStore'>,
+  initialStore: SalesStore | null = null, onSaved?: (store: SalesStore) => void) {
   const [input, setInput] = useState<StoreFormInput>(initialStore ? { name: initialStore.name, storeIdentifier: initialStore.storeIdentifier } : initialInput);
   const [errors, setErrors] = useState<Partial<Record<keyof StoreFormInput, string>>>({});
   const [identifierStatus, setIdentifierStatus] = useState<IdentifierStatus>(initialStore ? 'available' : 'idle');
@@ -47,7 +44,7 @@ export function useStoreForm(service: Pick<SalesManagementService, 'checkStoreId
   };
 
   const checkIdentifier = async () => {
-    const identifierError = validateStoreInput(input, v2, api).storeIdentifier;
+    const identifierError = validateStoreInput(input).storeIdentifier;
     if (identifierError) {
       setErrors((current) => ({ ...current, storeIdentifier: identifierError }));
       return;
@@ -80,7 +77,7 @@ export function useStoreForm(service: Pick<SalesManagementService, 'checkStoreId
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy.current) return;
-    const nextErrors = validateStoreInput(input, v2, api);
+    const nextErrors = validateStoreInput(input);
     if (identifierStatus !== 'available') {
       nextErrors.storeIdentifier ??= '상점 아이디 중복 확인을 해주세요.';
     }
@@ -106,7 +103,7 @@ export function useStoreForm(service: Pick<SalesManagementService, 'checkStoreId
     }
   };
 
-  const canSubmit = identifierStatus === 'available' && !isSubmitting && Object.keys(validateStoreInput(input, v2, api)).length === 0;
+  const canSubmit = identifierStatus === 'available' && !isSubmitting && Object.keys(validateStoreInput(input)).length === 0;
 
   return { canSubmit, input, errors, identifierStatus, submitError, isSubmitting, registeredStore, setRegisteredStore, updateInput, checkIdentifier, submit };
 }

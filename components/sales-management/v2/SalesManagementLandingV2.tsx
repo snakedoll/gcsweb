@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Button from '@/components/ui/button/Button';
 import Modal from '@/components/ui/common/Modal';
-import { createMockLandingV2Service, type LandingV2MockState } from '@/lib/mocks/sales-management-landing-v2-service';
 import type { SalesManagementLandingV2Service } from '@/lib/services/sales-management-service';
 import type { SalesProduct, SellerLandingSummary, VisitorOrderQr } from '@/types/sales-management';
 import { sellerRoutes } from '@/lib/routes';
@@ -42,11 +41,13 @@ export function LandingV2Loading() {
   </div></LandingFrame>;
 }
 
-export default function SalesManagementLandingV2({ mockState = 'success', service: providedService }: {
-  mockState?: LandingV2MockState; service?: SalesManagementLandingV2Service;
-}) {
+export default function SalesManagementLandingV2({ service: providedService }: { service?: SalesManagementLandingV2Service }) {
   const sharedService = useSalesManagementV2Service();
-  const [service] = useState(() => providedService ?? sharedService ?? createMockLandingV2Service(mockState));
+  const [service] = useState(() => {
+    const resolved = providedService ?? sharedService;
+    if (!resolved) throw new Error('판매 관리 v2 Provider가 필요합니다.');
+    return resolved;
+  });
   const [summary, setSummary] = useState<SellerLandingSummary | null>(null);
   const [error, setError] = useState('');
   const [toast, setToast] = useState<{ message: string } | null>(null);

@@ -71,7 +71,7 @@ describe('v2 상점 수정·삭제', () => {
     change('상점명', '새 상점'); change('상점 아이디', 'abc');
     expect(screen.getByRole('button', { name: '상점 등록하기' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '중복 확인' }));
-    expect(screen.getByText('영문 소문자와 숫자로 4~20자 입력해주세요.')).toBeInTheDocument();
+    expect(screen.getByText('영문 소문자와 숫자로 4자 이상 입력해주세요.')).toBeInTheDocument();
     change('상점 아이디', 'taken123'); fireEvent.click(screen.getByRole('button', { name: '중복 확인' }));
     expect(await screen.findByText('중복된 아이디입니다.')).toBeInTheDocument();
     change('상점 아이디', 'myshop123'); fireEvent.click(screen.getByRole('button', { name: '중복 확인' }));
@@ -183,7 +183,7 @@ describe('상점 API 오류와 Mock QR 경계', () => {
     await waitFor(() => expect(preview.querySelector('img')).toHaveAttribute('src', expect.stringMatching(/^data:image\/png;base64,/)));
     fireEvent.click(preview);
     fireEvent.load(await screen.findByAltText('방문객 주문 QR 코드'));
-    expect(screen.getByText(/상점 미리보기가 열립니다/)).toBeInTheDocument();
+    expect(screen.getAllByText(/상점 사이트로 바로 진입할 수 있습니다/).length).toBeGreaterThan(0);
     expect(await screen.findByRole('link', { name: '이미지 저장' })).toHaveAttribute('href', expect.stringMatching(/^data:image\/png;base64,/));
     expect(screen.getByRole('button', { name: '인쇄' })).toBeEnabled();
   });

@@ -7,7 +7,6 @@ import Button from '@/components/ui/button/Button';
 import { sellerRoutes } from '@/lib/routes';
 import { getAnalyticsDayButtons, type ProductAnalyticsService } from '@/lib/services/product-analytics-service';
 import type { ProductAnalyticsEventDraft, ProductAnalyticsGroup, ProductAnalyticsReport } from '@/types/product-analytics';
-import { useProductAnalyticsService } from '../SalesManagementV2Provider';
 import { LandingDialog } from '../VisitorQrDialog';
 import styles from './analytics.module.css';
 
@@ -24,11 +23,6 @@ const pageSize = 10;
 function dayLabel(date: string) {
   const weekday = weekdayFormat.format(new Date(`${date}T00:00:00Z`));
   return `${date.slice(5).replace('-', '.')} (${weekday})`;
-}
-
-export default function ProductAnalyticsPage() {
-  const service = useProductAnalyticsService();
-  return <ProductAnalyticsScreen service={service} />;
 }
 
 export function ProductAnalyticsScreen({ service }: { service: ProductAnalyticsService }) {

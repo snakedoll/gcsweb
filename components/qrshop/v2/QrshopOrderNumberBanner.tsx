@@ -12,7 +12,7 @@ export default function QrshopOrderNumberBanner({ service, storeSlug }: { servic
 
   useEffect(() => {
     setOrder(null);
-    if (service.dataSource !== 'api' || !storeSlug) return;
+    if (!storeSlug) return;
     const orderId = readCatalogOrder(storeSlug)?.orderId;
     if (!orderId) return;
     let cancelled = false;

@@ -38,7 +38,6 @@
 .empty { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 80px 16px; color: var(--color-neutral-8); text-align: center; }
 .empty button { width: auto; }
 .empty a { text-decoration: underline; }
-.mockNote { margin-top: 24px; color: var(--color-neutral-8); font-size: 13px; }
 .optionBackdrop { position: fixed; inset: 0; z-index: 50; background: rgb(0 0 0 / .3); }
 .optionPanel {
   position: fixed;
@@ -120,7 +119,6 @@
 .receipt { width: 380px; border-radius: 12px; padding: 32px 24px; text-align: center; }
 .receipt h2 { font-size: 19px; font-weight: 700; margin-bottom: 12px; }
 .receipt ul { margin: 20px 0; max-height: 200px; overflow-y: auto; text-align: left; font-size: 13px; }
-.receiptNote { margin-bottom: 20px; color: var(--color-neutral-8); font-size: 13px; }
 
 @media (max-width: 1100px) { .optionGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 

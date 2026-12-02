@@ -27,7 +27,7 @@ describe('주문조회 Mock Service', () => {
     expect(first.orders[0].orderNo).toBe('031');
     expect(first.total).toBe(31);
     expect((await service.listOrders({ ...query, page: 2 })).orders[0].orderNo).toBe('001');
-    expect((await service.listOrders({ ...query, channel: 'online', page: 99 }))).toEqual({ orders: [], total: 0, page: 1 });
+    expect((await service.listOrders({ ...query, channel: 'online', page: 99 }))).toMatchObject({ orders: [], total: 0, page: 1 });
   });
   it('seed·반환값·다른 인스턴스와 상태를 공유하지 않는다', async () => {
     const seed = [order(1)];

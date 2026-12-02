@@ -3,15 +3,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockPosService } from '@/lib/mocks/pos-service';
 import type { PosReceipt } from '@/lib/services/pos-service';
 import type { SalesProduct } from '@/types/sales-management';
-import PosPage from './PosPage';
+import { createMockPosStaffService } from '@/lib/mocks/pos-staff-service';
+import type { PosService } from '@/lib/services/pos-service';
+import { useState } from 'react';
+import PosPageBase from './PosPage';
+import PosProvider from './PosProvider';
+
+function PosPage({ service, accountId }: { service: PosService; accountId?: string }) {
+  const [staffService] = useState(() => createMockPosStaffService());
+  return <PosProvider service={service} staffService={staffService}><PosPageBase service={service} accountId={accountId} /></PosProvider>;
+}
 
 beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_POS_DISCOUNT', 'true');
   Object.defineProperties(HTMLDialogElement.prototype, {
     showModal: { configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute('open', ''); } },
     close: { configurable: true, value: function (this: HTMLDialogElement) { this.removeAttribute('open'); } },
   });
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); window.localStorage.clear(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); vi.unstubAllEnvs(); window.localStorage.clear(); });
 
 function setup(empty = false) {
   const items: SalesProduct[] = empty ? [] : [
@@ -94,6 +104,12 @@ describe('POS 기본 화면', () => {
     expect(amount()).toHaveTextContent('11,000원');
   });
 
+  it('할인 버튼은 NEXT_PUBLIC_POS_DISCOUNT가 true일 때만 보인다', async () => {
+    vi.stubEnv('NEXT_PUBLIC_POS_DISCOUNT', '');
+    await ready();
+    expect(screen.queryByRole('button', { name: '할인' })).not.toBeInTheDocument();
+  });
+
   it('선택 상품의 할인 한도를 확인하고 할인 금액을 주문 합계와 영수증에 반영한다', async () => {
     const service = await ready();
     const discount = screen.getByRole('button', { name: '할인' });
@@ -117,7 +133,7 @@ describe('POS 기본 화면', () => {
     expect(screen.getByRole('button', { name: '할인' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '카드' }));
     fireEvent.click(screen.getByRole('button', { name: '결제완료' }));
-    expect(await screen.findByRole('dialog', { name: 'Mock 결제완료' })).toHaveTextContent('4,000원');
+    expect(await screen.findByRole('dialog', { name: '결제완료' })).toHaveTextContent('4,000원');
     expect(await service.getReceipts()).toMatchObject([{ totalAmount: 4000, lines: [{ discountAmount: 1000 }, { discountAmount: 1000 }] }]);
   });
 
@@ -159,10 +175,10 @@ describe('POS 기본 화면', () => {
     expect(await service.getReceipts()).toEqual([]);
     await waitFor(() => expect(screen.getByRole('button', { name: '결제완료' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: '결제완료' }));
-    expect(await screen.findByRole('dialog', { name: 'Mock 결제완료' })).toHaveTextContent('3,000원');
+    expect(await screen.findByRole('dialog', { name: '결제완료' })).toHaveTextContent('3,000원');
   });
 
-  it.each(['카드', '현금', '계좌이체'])('%s 선택 후 Mock 결제완료·재고 갱신·장바구니 초기화를 처리한다', async label => {
+  it.each(['카드', '현금', '계좌이체'])('%s 선택 후 결제완료·재고 갱신·장바구니 초기화를 처리한다', async label => {
     await ready();
     const complete = screen.getByRole('button', { name: '결제완료' });
     expect(complete).toBeDisabled();
@@ -171,10 +187,9 @@ describe('POS 기본 화면', () => {
     fireEvent.click(screen.getByRole('button', { name: label }));
     expect(screen.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(complete);
-    const receipt = await screen.findByRole('dialog', { name: 'Mock 결제완료' });
+    const receipt = await screen.findByRole('dialog', { name: '결제완료' });
     expect(receipt).toHaveTextContent('주문번호 001');
     expect(receipt).toHaveTextContent(`${label} · 3,000원`);
-    expect(receipt).toHaveTextContent('실제 결제·주문 및 재고에는 반영되지 않습니다.');
     const confirm = within(receipt).getByRole('button', { name: '확인' });
     await waitFor(() => expect(confirm).toBeEnabled());
     fireEvent.click(confirm);
@@ -202,7 +217,7 @@ describe('POS 기본 화면', () => {
     expect(amount()).toHaveTextContent('3,000원');
     expect(screen.getByRole('button', { name: '현금' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: '결제완료' }));
-    expect(await screen.findByRole('dialog', { name: 'Mock 결제완료' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: '결제완료' })).toBeInTheDocument();
     expect(completeSale).toHaveBeenCalledTimes(2);
   });
 

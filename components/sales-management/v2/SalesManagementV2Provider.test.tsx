@@ -28,23 +28,27 @@ it.each(['/seller/pos', '/seller/pos/exposure', '/seller/pos/exposure/add', '/se
   }
 );
 
-it('Mock 모드 POS는 기존대로 열린다', () => {
-  route.pathname = '/seller/pos';
-  render(<SalesManagementV2Provider service={createMockLandingV2Service()}><p>POS 판매 화면</p></SalesManagementV2Provider>);
-  expect(screen.getByText('POS 판매 화면')).toBeInTheDocument();
+it('상품 관리 화면은 현장 운영 권한을 확인하지 않고 연다', () => {
+  route.pathname = '/seller/products';
+  const fetcher = vi.fn();
+  vi.stubGlobal('fetch', fetcher);
+  render(<SalesManagementV2Provider service={createMockLandingV2Service()}><p>상품 관리 화면</p></SalesManagementV2Provider>);
+  expect(screen.getByText('상품 관리 화면')).toBeInTheDocument();
+  expect(fetcher).not.toHaveBeenCalled();
 });
 
-it('Mock POS와 주문조회 이동 시 같은 직원 Service를 유지한다', async () => {
-  const service = createMockLandingV2Service();
+it('POS와 주문조회 이동 시 같은 직원 Service를 유지한다', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Response.json({ status: 'success', data: {
+    role: 'OWNER', store: { storeId: 'store1', name: '내 상점', storeSlug: 'myshop' },
+  } })));
+  const service = createStoreApiService();
   let staff: PosStaffService | undefined;
   function Probe() { staff = usePosSession()?.staffService; return <p>운영 화면</p>; }
   route.pathname = '/seller/pos';
   const view = render(<SalesManagementV2Provider service={service}><Probe /></SalesManagementV2Provider>);
-  const original = staff!;
-  const before = await original.getStaff();
-  await original.approve(before.pending[0].id);
+  await waitFor(() => expect(staff).toBeDefined());
+  const original = staff;
   route.pathname = '/seller/orders';
   view.rerender(<SalesManagementV2Provider service={service}><Probe /></SalesManagementV2Provider>);
   expect(staff).toBe(original);
-  expect((await staff!.getStaff()).pending).toHaveLength(before.pending.length - 1);
 });

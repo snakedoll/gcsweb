@@ -3,12 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-  createQrshopMockService,
-  qrshopMockService,
-  qrshopQaProducts,
-  qrshopStockNoticeMockService,
-} from '@/lib/mocks';
 import { createQrshopApiService, QrshopApiError } from '@/lib/services/qrshop-api-service';
 import { rememberCheckoutCart, takeRefundCart } from '@/lib/qrshop/payment-session';
 import { qrshopRoutes } from '@/lib/routes';
@@ -27,27 +21,8 @@ type CatalogState = { status: 'loading' | 'ready' | 'error' | 'not-found'; produ
 export default function QrshopOrderClient({ storeSlug: routeStoreSlug }: { storeSlug?: string } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const scenario = searchParams.get('scenario');
-  const storeSlug = routeStoreSlug ?? searchParams.get('storeSlug');
-  const service = useMemo(() => {
-    if (storeSlug !== null && storeSlug !== undefined) return createQrshopApiService(storeSlug);
-    if (scenario === 'closed') return createQrshopMockService({ storeStatus: 'closed' });
-    if (scenario === 'empty') return createQrshopMockService({ catalogScenario: { kind: 'empty', data: { items: [], total: 0 }, delayMs: 200 } });
-    if (scenario === 'error') return createQrshopMockService({ catalogScenario: { kind: 'error', message: '상품을 불러오지 못했습니다.', delayMs: 200 } });
-    if (scenario === 'not-found') return createQrshopMockService({ storeNotFound: true });
-    if (scenario === 'soldout') return createQrshopMockService({ soldOutOnRefreshIds: ['keyring-black'] });
-    if (scenario === 'soldout-multiple') return createQrshopMockService({ soldOutOnRefreshIds: ['keyring-black', 'tshirt-small', 'tshirt-large'] });
-    if (scenario === 'stock-notices') return qrshopStockNoticeMockService;
-    if (scenario === 'closed-on-refresh') return createQrshopMockService({ storeStatusOnRefresh: 'closed' });
-    if (scenario === 'edge-cases') return createQrshopMockService({
-      catalogScenario: {
-        kind: 'success',
-        data: { items: qrshopQaProducts, total: qrshopQaProducts.length },
-        delayMs: 100,
-      },
-    });
-    return qrshopMockService;
-  }, [scenario, storeSlug]);
+  const storeSlug = routeStoreSlug ?? searchParams.get('storeSlug') ?? '';
+  const service = useMemo(() => createQrshopApiService(storeSlug), [storeSlug]);
   const [catalog, setCatalog] = useState<CatalogState>({ status: 'loading', products: [] });
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [quantities, setQuantities] = useState<Record<string, number>>({});
@@ -189,7 +164,7 @@ export default function QrshopOrderClient({ storeSlug: routeStoreSlug }: { store
   if (catalog.products.length === 0 && !closed) return (
     <>
       <div className="absolute inset-x-0 top-0 mx-auto max-w-[430px]">
-        <QrshopOrderNumberBanner service={service} storeSlug={storeSlug ?? null} />
+        <QrshopOrderNumberBanner service={service} storeSlug={storeSlug} />
       </div>
       <QrshopStateView icon="cart" title="해당 샵에 아직 등록된 상품이 없습니다!" />
     </>
@@ -200,7 +175,7 @@ export default function QrshopOrderClient({ storeSlug: routeStoreSlug }: { store
       <header className="flex h-[71px] items-center px-4 pt-[34px]"><h1 ref={shopHeadingRef} tabIndex={-1} className="typo-heading-large text-neutral-12">{catalog.store?.name ?? '잇장샵'}</h1></header>
       <nav aria-label="상품 카테고리" className="flex h-[42px] items-end overflow-x-auto pl-4">{categories.map((category) => { const active = category.id === selectedCategory; return <button key={category.id} type="button" className={`h-[29px] shrink-0 border-b px-5 typo-body-xsmall ${active ? 'border-orange-5 text-orange-5' : 'border-transparent text-neutral-7'}`} onClick={() => setSelectedCategory(category.id)}>{category.name}</button>; })}</nav>
       {closed && <p role="status" className="mx-4 mt-4 flex min-h-[33px] items-center justify-center rounded-lg border border-orange-4 bg-neutral-1 px-4 py-1 typo-body-small-bold text-orange-4">상점이 아직 오픈되지 않았어요!</p>}
-      <QrshopOrderNumberBanner service={service} storeSlug={storeSlug ?? null} />
+      <QrshopOrderNumberBanner service={service} storeSlug={storeSlug} />
       <section aria-label="상품 목록" className="grid grid-cols-2 gap-x-[5px] gap-y-3 px-4 pt-4">
         {visibleGroups.map(({ key, products }) => {
           const product = products.reduce((lowest, current) => current.price < lowest.price ? current : lowest);
