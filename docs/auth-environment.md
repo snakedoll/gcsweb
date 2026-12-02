@@ -34,8 +34,8 @@
 
 ## upstream 준비 API와 식별자
 
-- `GET /api/v2/qrshop/summary`: 본인 상점과 집계. 상점 미등록도 성공이며 `data.store: null`이다.
-- `GET /api/v2/qrshop/stores/me`: 본인 상점. 미등록이면 성공의 `data: null`; 상점이 없다는 이유로 접근을 거절하지 않는다.
+- `GET /api/v2/seller/home`: 본인 상점과 집계. 상점 미등록도 성공이며 `data.store: null`이다.
+- `GET /api/v2/seller/store`: 본인 상점. 미등록이면 성공의 `data: null`; 상점이 없다는 이유로 접근을 거절하지 않는다.
 - 상점 기본 키는 `storeId`, URL 식별자는 `storeSlug`, 소유자는 `userId`다. summary 응답은 상점 기본 키를 `store.id`로 매핑한다. `storeSlug`를 DB 기본 키로 보내지 않는다.
 - 상품 기본 키는 `OnsiteProduct.productId`, 옵션 기본 키는 `optionId`; 기존 shop의 Product/Team 및 Mock 식별자와 혼용하지 않는다.
 - 공통 오류 envelope는 `{ status: 'error', code, message }`다. 상점 생성에는 409 `STORE_ALREADY_EXISTS` / `STORE_SLUG_TAKEN`, 변경·삭제에는 404 `NOT_FOUND` / 409 `STORE_HAS_SALES`가 있다. 별도의 판매자 role이나 403 권한 계약은 추측해 추가하지 않는다.
@@ -51,11 +51,11 @@ main은 개발 DB와 위 설정을 준비한 뒤 비로그인 직접 진입 → 
 
 기본은 `NEXT_PUBLIC_SALES_MANAGEMENT_DATA_SOURCE="mock"`이다. 동일 origin에 upstream/main `c4ba954`의 상점·summary·QR API와 Store 스키마, 개발 DB, NextAuth 세션이 준비된 뒤 `api`로 설정하고 앱을 다시 실행/빌드해야 한다. 이 브랜치는 서버/스키마를 이관하지 않아 설정만 바꿔서는 실제 연동되지 않는다. URL query의 `state`는 API 모드를 바꾸지 않는다.
 
-API 모드의 `/sales-management/v2`와 `/store`는 본인 상점 조회, 중복 확인, 등록·수정·삭제, 집계와 서버 SVG QR을 사용한다. `storeId`를 변경/삭제/QR 경로에, `storeSlug`를 중복 검사와 요청 본문에 사용한다. 이름은 서버와 같이 공백 제거 후 1~16자, 식별자는 영문 소문자/숫자 4자 이상이다. 변경 응답의 서버 URL을 사용하고 QR은 열 때마다 현재 상점으로 다시 요청한다. 401·404·409와 네트워크 실패를 오류로 유지하며 Mock 성공으로 대체하지 않는다. 판매 이력이 있으면 삭제 버튼이 숨겨지고, 조회 이후 판매가 생긴 경우에도 서버의 `STORE_HAS_SALES` 거절을 표시한다.
+API 모드의 `/sales-management/v2`와 `/store`는 본인 상점 조회, 중복 확인, 등록·수정·삭제, 집계와 서버 SVG QR을 사용한다. 변경·삭제·QR은 로그인한 사용자의 상점에 대해 `/api/v2/seller/store`(와 `/qrcode`)로 요청하고, `storeSlug`는 중복 검사와 요청 본문에 사용한다. 이름은 서버와 같이 공백 제거 후 1~16자, 식별자는 영문 소문자/숫자 4자 이상이다. 변경 응답의 서버 URL을 사용하고 QR은 열 때마다 현재 상점으로 다시 요청한다. 401·404·409와 네트워크 실패를 오류로 유지하며 Mock 성공으로 대체하지 않는다. 판매 이력이 있으면 삭제 버튼이 숨겨지고, 조회 이후 판매가 생긴 경우에도 서버의 `STORE_HAS_SALES` 거절을 표시한다.
 
 ## v2 상품 API 연결 (세션05)
 
-같은 `api` 설정으로 판매자 `GET/POST /api/v2/qrshop/products`, `PATCH/DELETE /api/v2/qrshop/products/{OnsiteProduct.productId}`, `GET/POST /api/v2/qrshop/categories`를 사용한다. 공개 방문객 카탈로그 `GET /api/v2/qrshop?storeSlug=...`와 구분한다. 서버/스키마는 이관하지 않았으며 동일 origin에 upstream `c4ba954` 계약이 준비되어야 한다.
+같은 `api` 설정으로 판매자 `GET/POST /api/v2/seller/products`, `PATCH/DELETE /api/v2/seller/products/{OnsiteProduct.productId}`, `GET/POST /api/v2/seller/categories`를 사용한다. 공개 방문객 카탈로그 `GET /api/v2/qrshop/stores/{storeSlug}`와 구분한다. 서버/스키마는 이관하지 않았으며 동일 origin에 upstream `c4ba954` 계약이 준비되어야 한다.
 
 기존 검색/필터/20개 페이지 UI를 유지하기 위해 판매자 목록을 `pageSize=100`으로 `hasNext=false`까지 읽는다. 최근 상품은 summary에 없는 값을 만들지 않고 목록을 `pageSize=6`으로 별도 조회한다. 상품 id·카테고리 id·옵션 id는 서버 값을 보존한다. 기본가는 `price`, 옵션 추가금은 `surcharge`, 재고는 `totalStock`/`options.stock`으로 매핑한다. 수정은 옵션 전체를 대체하며 옵션 해제는 `options: []`, 이미지/카테고리 해제는 `null`로 보낸다. 카테고리 이름을 생성/조회한 id로 변환한다. UI의 8자 카테고리 제한은 유지하며 서버 자체 최대값은 30자다.
 

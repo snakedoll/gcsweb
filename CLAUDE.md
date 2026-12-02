@@ -141,7 +141,7 @@ Next.js 14 App Router 풀스택. 프론트와 백엔드가 한 저장소에 있�
 ### QRshop v2 (현장 판매, 방문객 온라인결제)
 
 - 화면: `app/QRshop/(v2)/`(`[storeSlug]`, `pay`, `result`) → `components/qrshop/v2/*`. 구버전은 `app/QRshop/v1`.
-- 서버: `app/api/v2/qrshop/*`(상품 조회, 상점·상품 관리, 주문 생성·조회, 결제 검증, 웹훅) + `lib/qrshop/*`.
+- 서버: 판매자 `app/api/v2/seller/*`(상점·상품·현장 포스·주문 조회·직원, 로그인으로 상점을 찾음) + 방문객 `app/api/v2/qrshop/stores/[storeSlug]/*`(상품 조회, 주문 생성·조회, 결제 검증) + 결제 웹훅 `app/api/v2/qrshop/payment/webhook` + `lib/qrshop/*`.
 - 프론트 서비스: `lib/services/qrshop-service.ts`의 `QrshopService` 인터페이스. 실제 상점 경로는 `createQrshopApiService(storeSlug)`(`lib/services/qrshop-api-service.ts`)로 v2 API를 호출하고, 상점 없는 `/QRshop` QA 경로만 `lib/mocks/qrshop-service.ts` Mock을 쓴다. 상세 계약은 `docs/qrshop-payment.md`.
 - 주문번호: `OrderNumber` 테이블(Order 1:1, 상점·KST 일자별 `orderNo` 1부터). /shop 주문도 플레이스홀더 상점의 OrderNumber를 쓴다. 옛 11자리 `orderCode` 규칙은 폐기됨.
 - 결제: PortOne V2, paymentId = `Order.id`. 재고 차감은 결제 확정 트랜잭션(`lib/qrshop/payment-confirm.ts`, verify·웹훅 공용, 멱등). 결제 후 재고 부족이면 전액 환불 + `CANCELED`(`STOCK_SHORTAGE`).
