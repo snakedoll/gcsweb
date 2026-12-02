@@ -9,8 +9,8 @@ vi.mock('next-auth/jwt', () => ({ getToken: vi.fn() }));
 describe('판매관리 인증 경계', () => {
   beforeEach(() => vi.mocked(getToken).mockReset());
 
-  it('판매자 화면과 옛 주소를 matcher에 포함한다', () => {
-    expect(config.matcher).toEqual(expect.arrayContaining(['/seller/:path*', '/sales-management/:path*', '/QRshop/:path*']));
+  it('판매자·어드민 화면만 검사하고 옛 주소는 검사하지 않는다', () => {
+    expect(config.matcher).toEqual(['/admin/:path*', '/seller/:path*']);
   });
 
   it('비로그인 사용자는 원래 경로와 query를 보존해 로그인으로 보낸다', async () => {
@@ -44,18 +44,6 @@ describe('판매관리 인증 경계', () => {
   it('방문객 QR샵은 토큰을 조회하지 않는다', async () => {
     const response = await middleware(new NextRequest('http://localhost:3000/qrshop/@shop1234'));
     expect(response.headers.get('x-middleware-next')).toBe('1');
-    expect(getToken).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ['/QRshop/@shop1234', '/qrshop/@shop1234'],
-    ['/QRshop/result?orderId=o1&storeSlug=shop1234', '/qrshop/@shop1234/orders/o1'],
-    ['/sales-management/v2/pos?storeSlug=staffshop', '/seller/pos?storeSlug=staffshop'],
-  ])('옛 주소 %s는 로그인 확인 전에 %s로 영구 이동한다', async (from, to) => {
-    const response = await middleware(new NextRequest(`http://localhost:3000${from}`));
-    expect(response.status).toBe(308);
-    const location = new URL(response.headers.get('location')!);
-    expect(`${location.pathname}${location.search}`).toBe(to);
     expect(getToken).not.toHaveBeenCalled();
   });
 

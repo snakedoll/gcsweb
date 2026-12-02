@@ -26,7 +26,7 @@ export default function StorePage() {
   }, [service, reload]);
   return <div className={styles.page}>
     <header className={styles.header}>
-      <Link href="/sales-management/v2" aria-label="판매 관리 홈으로"><Image src="/assets/sales-management/v2/products/back.svg" alt="" width={28} height={28} /></Link>
+      <Link href={sellerRoutes.home} aria-label="판매 관리 홈으로"><Image src="/assets/sales-management/v2/products/back.svg" alt="" width={28} height={28} /></Link>
       <h1>상점 등록</h1>
     </header>
     <main className={styles.main}>
