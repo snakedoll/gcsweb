@@ -17,7 +17,7 @@ it('재시도는 같은 키로 서버 주문을 확인하고 다음 결제는 �
   await service.completeSale([line], 'transfer');
 
   const bodies = fetcher.mock.calls.map(([, init]) => JSON.parse(init.body));
-  expect(fetcher.mock.calls[0][0]).toBe('/api/v2/qrshop/pos/orders?storeSlug=staffshop');
+  expect(fetcher.mock.calls[0][0]).toBe('/api/v2/seller/pos/orders?storeSlug=staffshop');
   expect(bodies[0]).toEqual({
     clientRequestId: expect.any(String), paymentMethod: 'transfer',
     items: [{ productId: 'product', optionId: 'option', quantity: 2 }],

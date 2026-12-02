@@ -197,7 +197,7 @@ describe('API 선택과 폼 계약', () => {
     vi.stubGlobal('fetch', fetcher);
     render(<SalesManagementV2Provider><StorePage /></SalesManagementV2Provider>);
     expect(await screen.findByRole('alert')).toHaveTextContent('로그인이 필요해요.');
-    expect(fetcher).toHaveBeenCalledWith('/api/v2/qrshop/stores/me', expect.anything());
+    expect(fetcher).toHaveBeenCalledWith('/api/v2/seller/store', expect.anything());
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
   it('API 이름 길이와 중복확인 이후 409 충돌을 반영한다', async () => {

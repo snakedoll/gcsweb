@@ -35,8 +35,8 @@ describe('POS 직원 API 서비스', () => {
     await expect(getOperationalStoreRole()).resolves.toBeNull();
     await expect(getOperationalStoreRole('itjang')).resolves.toEqual(role);
 
-    expect(fetch).toHaveBeenNthCalledWith(1, '/api/v2/qrshop/staff/me', expect.any(Object));
-    expect(fetch).toHaveBeenNthCalledWith(2, '/api/v2/qrshop/staff/me?storeSlug=itjang', expect.any(Object));
+    expect(fetch).toHaveBeenNthCalledWith(1, '/api/v2/seller/staff/me', expect.any(Object));
+    expect(fetch).toHaveBeenNthCalledWith(2, '/api/v2/seller/staff/me?storeSlug=itjang', expect.any(Object));
   });
 
   it('범위가 지정된 상점이 없을 때만 404를 권한 없음으로 처리한다', async () => {
@@ -48,8 +48,8 @@ describe('POS 직원 API 서비스', () => {
     await expect(getOperationalStoreRole('other-shop')).resolves.toBeNull();
     await expect(getOperationalStoreRole()).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 });
     expect(fetch).toHaveBeenCalledTimes(2);
-    expect(fetch).toHaveBeenNthCalledWith(1, '/api/v2/qrshop/staff/me?storeSlug=other-shop', expect.any(Object));
-    expect(fetch).toHaveBeenNthCalledWith(2, '/api/v2/qrshop/staff/me', expect.any(Object));
+    expect(fetch).toHaveBeenNthCalledWith(1, '/api/v2/seller/staff/me?storeSlug=other-shop', expect.any(Object));
+    expect(fetch).toHaveBeenNthCalledWith(2, '/api/v2/seller/staff/me', expect.any(Object));
   });
 
   it('초대 상태와 승인 응답에서 해당 상점의 식별자를 가져온다', async () => {
@@ -63,7 +63,7 @@ describe('POS 직원 API 서비스', () => {
     await expect(service.getInvite(signal)).resolves.toEqual(invite);
     await expect(service.requestAccess()).resolves.toEqual(approval);
 
-    const path = '/api/v2/qrshop/staff/invite/code%2Fa';
+    const path = '/api/v2/seller/staff/invite/code%2Fa';
     expect(fetch).toHaveBeenNthCalledWith(1, path, expect.objectContaining({ signal }));
     expect(fetch).toHaveBeenNthCalledWith(2, path, expect.objectContaining({ method: 'POST' }));
   });

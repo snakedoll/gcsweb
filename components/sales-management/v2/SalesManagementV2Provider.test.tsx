@@ -30,7 +30,7 @@ it.each(['/sales-management/v2/pos', '/sales-management/v2/pos/edit', '/sales-ma
     }
     render(<SalesManagementV2Provider service={createStoreApiService()}><Probe /></SalesManagementV2Provider>);
     await waitFor(() => expect(screen.getByText('STAFF/staffshop/api/api')).toBeInTheDocument());
-    expect(fetcher).toHaveBeenCalledWith('/api/v2/qrshop/staff/me?storeSlug=staffshop', expect.anything());
+    expect(fetcher).toHaveBeenCalledWith('/api/v2/seller/staff/me?storeSlug=staffshop', expect.anything());
   }
 );
 

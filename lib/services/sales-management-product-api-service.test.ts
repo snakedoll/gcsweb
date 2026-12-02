@@ -30,7 +30,7 @@ describe('upstream 판매자 상품 API 계약', () => {
       { name: '신규', price: 0, stock: 1 },
     ] }, 'product-db');
     const [path, init] = fetcher.mock.calls.at(-1)!;
-    expect(path).toBe('/api/v2/qrshop/products/product-db');
+    expect(path).toBe('/api/v2/seller/products/product-db');
     expect(JSON.parse(init.body).options).toEqual([
       { id: 'option-db', name: '이름 수정', surcharge: 200, stock: 5 },
       { name: '신규', surcharge: 0, stock: 1 },
@@ -46,7 +46,7 @@ describe('upstream 판매자 상품 API 계약', () => {
       { id: 'product-db', storeId: 'store-db', price: 1000, stock: 5, category: '가방류', hasSalesHistory: true, options: [{ id: 'option-db', price: 200, stock: 5 }] },
       { id: 'second', options: [] },
     ] });
-    expect(fetcher.mock.calls.map(([url]) => url)).toEqual(['/api/v2/qrshop/products?page=1&pageSize=100', '/api/v2/qrshop/products?page=2&pageSize=100']);
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual(['/api/v2/seller/products?page=1&pageSize=100', '/api/v2/seller/products?page=2&pageSize=100']);
   });
   it('상점 미등록은 빈 목록이며 서버 실패를 빈 목록으로 바꾸지 않는다', async () => {
     const service = createStoreApiService(); respond(null);
@@ -60,7 +60,7 @@ describe('upstream 판매자 상품 API 계약', () => {
     respond({ categories: [{ id: 'cat-db', name: '가방류' }] }); expect(await service.getCategories()).toEqual(['가방류']);
     respond({ product: { ...product, hasSalesHistory: false } });
     expect(await service.saveProduct(input)).toMatchObject({ id: 'product-db', options: [{ price: 200 }] });
-    expect(fetcher).toHaveBeenLastCalledWith('/api/v2/qrshop/products', expect.objectContaining({ method: 'POST', body: JSON.stringify({
+    expect(fetcher).toHaveBeenLastCalledWith('/api/v2/seller/products', expect.objectContaining({ method: 'POST', body: JSON.stringify({
       name: '가방', price: 1000, categoryId: 'cat-db', hasOption: true, options: [{ name: '빨강', surcharge: 200, stock: 5 }],
     }) }));
     respond({ products: [], total: 0, hasNext: false }); expect((await service.getProducts()).newestProductId).toBe('product-db');
@@ -69,11 +69,11 @@ describe('upstream 판매자 상품 API 계약', () => {
     const service = await ready();
     respond({ category: { id: 'cat-db', name: '가방류' } });
     respond({ product }); await service.saveProduct(input, 'product-db');
-    expect(fetcher).toHaveBeenNthCalledWith(1, '/api/v2/qrshop/categories', expect.objectContaining({ method: 'POST', body: JSON.stringify({ name: '가방류' }) }));
+    expect(fetcher).toHaveBeenNthCalledWith(1, '/api/v2/seller/categories', expect.objectContaining({ method: 'POST', body: JSON.stringify({ name: '가방류' }) }));
     expect(JSON.parse(fetcher.mock.calls[1][1].body)).toMatchObject({ categoryId: 'cat-db', hasOption: true });
     respond({ product: { ...product, usesOptions: false, category: null, imageUrl: null } });
     await service.saveProduct({ ...input, category: '', usesOptions: false }, 'product/db');
-    expect(fetcher).toHaveBeenLastCalledWith('/api/v2/qrshop/products/product%2Fdb', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({
+    expect(fetcher).toHaveBeenLastCalledWith('/api/v2/seller/products/product%2Fdb', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({
       name: '가방', price: 1000, imageUrl: null, categoryId: null, hasOption: false, totalStock: 5, options: [],
     }) }));
   });
@@ -97,7 +97,7 @@ describe('upstream 판매자 상품 API 계약', () => {
     respond({ store: { id: 'store-db' }, productCount: 1, todayRevenue: 1000, todayOrderCount: 1 }); respond(store);
     respond({ products: [product], total: 1, hasNext: false });
     expect(await service.deleteProduct('remove-db')).toMatchObject({ productCount: 1, recentProducts: [{ id: 'product-db', hasSalesHistory: true }] });
-    expect(fetcher).toHaveBeenNthCalledWith(1, '/api/v2/qrshop/products/remove-db', expect.objectContaining({ method: 'DELETE' }));
+    expect(fetcher).toHaveBeenNthCalledWith(1, '/api/v2/seller/products/remove-db', expect.objectContaining({ method: 'DELETE' }));
   });
   it('이미지는 ONSITE_PRODUCT multipart로 업로드하고 서버 URL만 반환한다', async () => {
     const service = createStoreApiService();

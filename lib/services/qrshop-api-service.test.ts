@@ -29,7 +29,7 @@ describe('QRshop 카탈로그 API 어댑터', () => {
     expect(result.items.slice(0, 2).reduce((sum, item) => sum + item.stock!, 0)).toBe(5);
     await service.getCatalog({ refresh: true });
     expect(fetcher).toHaveBeenCalledTimes(2);
-    expect(fetcher).toHaveBeenLastCalledWith('/api/v2/qrshop?storeSlug=shop1234', { cache: 'no-store' });
+    expect(fetcher).toHaveBeenLastCalledWith('/api/v2/qrshop/stores/shop1234', { cache: 'no-store' });
   });
 
   it('재조회 시 0 재고와 품절을 반영하고 API 실패를 그대로 전파한다', async () => {

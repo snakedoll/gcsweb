@@ -44,7 +44,7 @@ describe('QRshop 실제 카탈로그 경계', () => {
     vi.stubGlobal('fetch', fetcher);
     render(<QrshopStorePage params={{ storeSlug: '%40shop1234' }} />);
     expect(await screen.findByRole('heading', { name: '실제 상점' })).toBeInTheDocument();
-    expect(fetcher).toHaveBeenCalledWith('/api/v2/qrshop?storeSlug=shop1234', { cache: 'no-store' });
+    expect(fetcher).toHaveBeenCalledWith('/api/v2/qrshop/stores/shop1234', { cache: 'no-store' });
   });
 
   it('공식 @slug 주소에서 상점명과 동명 상품을 분리하고 반복 담기·옵션별 수량의 재고 상한을 지킨다', async () => {
@@ -53,7 +53,7 @@ describe('QRshop 실제 카탈로그 경계', () => {
     vi.stubGlobal('fetch', fetcher);
     render(<QrshopStorePage params={{ storeSlug: '@shop1234' }} />);
     expect(await screen.findByRole('heading', { name: '실제 상점' })).toBeInTheDocument();
-    expect(fetcher).toHaveBeenCalledWith('/api/v2/qrshop?storeSlug=shop1234', { cache: 'no-store' });
+    expect(fetcher).toHaveBeenCalledWith('/api/v2/qrshop/stores/shop1234', { cache: 'no-store' });
     const single = screen.getByRole('button', { name: '티셔츠 담기' });
     fireEvent.click(single); fireEvent.click(single); fireEvent.click(single);
     expect(screen.getByRole('alert')).toHaveTextContent('남은 재고수 이상으로 상품을 담을 수 없습니다.');

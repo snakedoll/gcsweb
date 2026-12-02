@@ -39,7 +39,7 @@ describe('POS 카탈로그 API 어댑터', () => {
         options: [{ id: 'large', name: '대형', price: 1000, stock: 2 }] },
       { id: second.id, category: '키링', isVisible: true, imageUrl: '/keyring.png', options: [] },
     ]);
-    expect(fetcher).toHaveBeenCalledWith('/api/v2/qrshop/pos/products?storeSlug=gallery', { credentials: 'same-origin', cache: 'no-store' });
+    expect(fetcher).toHaveBeenCalledWith('/api/v2/seller/pos/products?storeSlug=gallery', { credentials: 'same-origin', cache: 'no-store' });
   });
 
   it('노출 편집 화면의 노출 구성과 전체 상품을 한 응답에서 읽는다', async () => {
@@ -54,7 +54,7 @@ describe('POS 카탈로그 API 어댑터', () => {
       { category: '', hidden: false, productIds: [] },
     ]);
     expect(products[2]).toMatchObject({ id: third.id, category: '', isVisible: false, createdAt: '2026-11-03T00:00:00.000Z' });
-    expect(fetcher).toHaveBeenCalledExactlyOnceWith('/api/v2/qrshop/pos/exposure', { credentials: 'same-origin', cache: 'no-store' });
+    expect(fetcher).toHaveBeenCalledExactlyOnceWith('/api/v2/seller/pos/exposure', { credentials: 'same-origin', cache: 'no-store' });
   });
 
   it('노출 저장에 실제 카테고리 ID와 변경 순서를 보내고 숨긴 카테고리의 상품을 제외한다', async () => {
@@ -68,7 +68,7 @@ describe('POS 카탈로그 API 어댑터', () => {
       { category: '인쇄물', hidden: false, productIds: [first.id] },
       { category: '', hidden: false, productIds: [third.id] },
     ]);
-    expect(fetcher).toHaveBeenLastCalledWith('/api/v2/qrshop/pos/exposure?storeSlug=gallery', expect.objectContaining({
+    expect(fetcher).toHaveBeenLastCalledWith('/api/v2/seller/pos/exposure?storeSlug=gallery', expect.objectContaining({
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ groups: [
         { categoryId: keyrings.id, productIds: [] },
         { categoryId: prints.id, productIds: [first.id] },
@@ -94,8 +94,8 @@ describe('POS 카탈로그 API 어댑터', () => {
 
     await expect(service.getStoreOpen()).resolves.toBe(false);
     await expect(service.setStoreOpen(true)).resolves.toBe(true);
-    expect(fetcher).toHaveBeenNthCalledWith(1, '/api/v2/qrshop/pos/store-open?storeSlug=gallery', { credentials: 'same-origin', cache: 'no-store' });
-    expect(fetcher).toHaveBeenNthCalledWith(2, '/api/v2/qrshop/pos/store-open?storeSlug=gallery', expect.objectContaining({
+    expect(fetcher).toHaveBeenNthCalledWith(1, '/api/v2/seller/pos/store-open?storeSlug=gallery', { credentials: 'same-origin', cache: 'no-store' });
+    expect(fetcher).toHaveBeenNthCalledWith(2, '/api/v2/seller/pos/store-open?storeSlug=gallery', expect.objectContaining({
       method: 'PATCH', body: JSON.stringify({ isOpen: true }),
     }));
   });

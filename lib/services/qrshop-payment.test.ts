@@ -24,7 +24,7 @@ describe('QRshop 주문·결제 API', () => {
   it('동의·상품/옵션ID·수량만 전송하고 서버 금액을 사용하며 토큰·미결제 번호를 공개 결과에서 제외한다', async () => {
     const fetcher = vi.fn().mockResolvedValue(ok(created)); vi.stubGlobal('fetch', fetcher);
     const result = await createQrshopApiService('shop1234').createOrder(draft);
-    expect(fetcher).toHaveBeenCalledWith('/api/v2/qrshop/orders?storeSlug=shop1234', {
+    expect(fetcher).toHaveBeenCalledWith('/api/v2/qrshop/stores/shop1234/orders', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ termsAgreed: true, items: [{ productId: 'p1', optionId: 'o1', quantity: 2 }] }),
     });
@@ -84,8 +84,8 @@ describe('QRshop 주문·결제 API', () => {
       currency: 'CURRENCY_KRW', payMethod: 'CARD', redirectUrl: `${window.location.origin}/QRshop/result?orderId=order1&storeSlug=shop1234` });
     expect(JSON.stringify(sdk.requestPayment.mock.calls)).not.toContain(session.guestToken);
     expect(fetcher.mock.calls.map(call => [call[0], call[1].method ?? 'GET'])).toEqual([
-      ['/api/v2/qrshop/orders/order1/payment/verify', 'POST'], ['/api/v2/qrshop/orders/order1', 'GET'],
-      ['/api/v2/qrshop/orders/order1/payment/verify', 'POST'], ['/api/v2/qrshop/orders/order1', 'GET'],
+      ['/api/v2/qrshop/stores/shop1234/orders/order1/payment/verify', 'POST'], ['/api/v2/qrshop/stores/shop1234/orders/order1', 'GET'],
+      ['/api/v2/qrshop/stores/shop1234/orders/order1/payment/verify', 'POST'], ['/api/v2/qrshop/stores/shop1234/orders/order1', 'GET'],
     ]);
     expect(fetcher.mock.calls.every(call => call[1].headers['X-Guest-Token'] === session.guestToken)).toBe(true);
   });
