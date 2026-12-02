@@ -278,7 +278,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         });
     }
   } catch (error) {
-    console.error('[qrshop/products/:id] PATCH error:', error);
+    console.error('[v2/seller/products/:id]PATCH error:', error);
     return apiErrors.serverError();
   }
 }
@@ -310,7 +310,7 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
 
     return apiSuccess({ productId: params.onsiteProductId });
   } catch (error) {
-    console.error('[qrshop/products/:id] DELETE error:', error);
+    console.error('[v2/seller/products/:id]DELETE error:', error);
     return apiErrors.serverError();
   }
 }

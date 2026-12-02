@@ -56,7 +56,7 @@ export function createStoreApiService(): SalesManagementV2Service {
     return {
       store: summary.store ? store : null,
       productCount: summary.productCount, todayRevenue: summary.todayRevenue, todaySalesCount: summary.todayOrderCount,
-      // These counts have no summary contract and are not displayed.
+      // These counts have no home contract and are not displayed.
       orderCount: 0, lowStockCount: 0,
       recentProducts: recent && store ? recent.products.map(product => mapProduct(product, store.id)) : [],
     };

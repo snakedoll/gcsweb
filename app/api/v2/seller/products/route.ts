@@ -179,7 +179,7 @@ export async function GET(request: Request) {
       hasNext: page * pageSize < total,
     });
   } catch (error) {
-    console.error('[qrshop/products] GET error:', error);
+    console.error('[v2/seller/products]GET error:', error);
     return apiErrors.serverError();
   }
 }
@@ -251,7 +251,7 @@ export async function POST(request: Request) {
 
     return apiSuccess({ product: toResponse(created) });
   } catch (error) {
-    console.error('[qrshop/products] POST error:', error);
+    console.error('[v2/seller/products]POST error:', error);
     return apiErrors.serverError();
   }
 }

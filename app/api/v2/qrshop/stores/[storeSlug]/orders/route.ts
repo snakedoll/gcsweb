@@ -73,7 +73,7 @@ export async function POST(request: Request, { params }: { params: { storeSlug: 
       if (block === 'PRODUCT_NOT_FOUND') return apiErrors.notFound('존재하지 않는 상품');
 
       if (!isPortoneCheckoutConfigured()) {
-        console.error('[qrshop/orders] PortOne checkout env not set');
+        console.error('[qrshop/stores/:storeSlug/orders]PortOne checkout env not set');
         return apiErrors.serverError();
       }
 
@@ -111,7 +111,7 @@ export async function POST(request: Request, { params }: { params: { storeSlug: 
       });
     });
   } catch (error) {
-    console.error('[qrshop/orders] POST error:', error);
+    console.error('[qrshop/stores/:storeSlug/orders]POST error:', error);
     return apiErrors.serverError();
   }
 }

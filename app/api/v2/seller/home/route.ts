@@ -67,7 +67,7 @@ export async function GET() {
       todayOrderCount,
     });
   } catch (error) {
-    console.error('[qrshop/summary] GET error:', error);
+    console.error('[v2/seller/home] GET error:', error);
     return apiErrors.serverError();
   }
 }
