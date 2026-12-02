@@ -1,6 +1,7 @@
 import type { PrismaClient, StoreStaffStatus } from '@prisma/client';
 import { apiError, apiErrors } from '@/lib/api-response';
 import { prisma } from '@/lib/db';
+import { sellerRoutes } from '@/lib/routes';
 import { getStoreOrigin } from './store';
 
 /**
@@ -33,7 +34,7 @@ export const staffErrors = {
 
 /** 직원 초대 링크. 직원이 여는 화면 주소이며, 비로그인이면 middleware 가 로그인 후 돌아오게 한다. */
 export function buildStaffInviteUrl(inviteCode: string, origin: string = getStoreOrigin()): string {
-  return `${origin}/sales-management/v2/staff/join/${encodeURIComponent(inviteCode)}`;
+  return `${origin}${sellerRoutes.staffInvite(inviteCode)}`;
 }
 
 type StaffRow = {

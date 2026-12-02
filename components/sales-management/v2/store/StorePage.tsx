@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Modal from '@/components/ui/common/Modal';
+import { sellerRoutes } from '@/lib/routes';
 import type { SalesStore, VisitorOrderQr } from '@/types/sales-management';
 import type { SalesManagementV2Service } from '@/lib/services/sales-management-service';
 import { useStoreForm } from '../../useStoreForm';
@@ -108,7 +109,7 @@ function StoreForm({ initialStore, service }: { initialStore: SalesStore | null;
     </section>
     {deleting && <StoreDeleteDialog onDismiss={() => setDeleting(false)} onConfirm={async () => {
       await service.deleteStore();
-      router.push('/sales-management/v2');
+      router.push(sellerRoutes.home);
     }} />}
   </>;
 }

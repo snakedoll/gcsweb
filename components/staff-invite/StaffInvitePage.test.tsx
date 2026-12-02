@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import JoinPage from '@/app/sales-management/v2/staff/join/[inviteCode]/page';
+import JoinPage from '@/app/seller/staff/invite/[inviteCode]/page';
 import { MOCK_STAFF_REQUEST_ID, readMockStaffInviteRequest, requestMockStaffInvite } from '@/lib/mocks/pos-staff-invite-service';
 import { createMockPosStaffService } from '@/lib/mocks/pos-staff-service';
 
@@ -48,16 +48,16 @@ describe('직원 등록 요청', () => {
     expect(screen.getByRole('heading', { name: '승인을 기다리고 있습니다' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /권한 요청/ })).not.toBeInTheDocument();
     await act(async () => { await owner.approve(MOCK_STAFF_REQUEST_ID); });
-    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/sales-management/v2/pos'));
+    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/seller/pos'));
   });
 
-  it('모바일 Mock 화면의 승인 후 주문서 보드로 이동한다', async () => {
+  it('모바일에서도 승인 후 현장 포스로 이동한다 (주문서 보드는 준비 중)', async () => {
     vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })));
     await requestMockStaffInvite();
     const owner = createMockPosStaffService();
     render(<JoinPage params={{ inviteCode: 'demo' }} searchParams={{}} />);
     await act(async () => { await owner.approve(MOCK_STAFF_REQUEST_ID); });
-    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/sales-management/v2/pos/order-board'));
+    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/seller/pos'));
   });
 
   it('거절된 요청의 상태를 알리고 새 요청을 보낼 수 있다', async () => {

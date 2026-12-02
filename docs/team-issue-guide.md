@@ -75,7 +75,8 @@ GitHub 저장소 snakedoll/gcsweb 의 docs/team-issue-guide.md 를 읽고, 이 �
 | `seller@test.com` | `test1234` | QR샵 상점 주인 (상점명: `teststore`) |
 
 - 테스트 계정으로 운영 사이트 진입은 불가하며, 비밀번호가 공개돼도 되는 시험용 계정입니다.
-- QR샵 방문객 화면 라우트: `<미리보기 주소>/QRshop/teststore`
+- QR샵 방문객 화면 라우트: `<미리보기 주소>/qrshop/@teststore`
+- 판매자 화면 라우트: `<미리보기 주소>/seller/home` (`seller@test.com`으로 로그인)
 - 결제는 테스트 결제라 실제로 청구되지 않습니다.
 - 미리보기 데이터는 PR마다 새로 시작하고, PR이 닫히면 사라집니다.
 - 2026-11-17 이후에 열린 PR부터 테스트 계정이 들어 있습니다.

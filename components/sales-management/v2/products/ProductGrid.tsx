@@ -3,7 +3,8 @@ import Link from 'next/link';
 import Button from '@/components/ui/button/Button';
 import Tag from '@/components/ui/common/Tag';
 import type { SalesProduct } from '@/types/sales-management';
-import { productAssets, productsPath } from './ProductsShell';
+import { sellerRoutes } from '@/lib/routes';
+import { productAssets } from './ProductsShell';
 import styles from './products.module.css';
 import { truncate } from '../truncate';
 
@@ -31,7 +32,7 @@ export default function ProductGrid({ products, newestProductId, onDelete }: {
             <p>총재고 {product.stock.toLocaleString('ko-KR')}개</p>
           </div>
           <div className={styles.cardActions}>
-            <Link href={`${productsPath}/${product.id}/edit`} aria-label={`${product.name} 수정`}>수정</Link>
+            <Link href={sellerRoutes.editProduct(product.id)} aria-label={`${product.name} 수정`}>수정</Link>
             {!product.hasSalesHistory && <Button color="white" size="s" onClick={() => onDelete(product)} aria-label={`${product.name} 삭제`}>삭제</Button>}
           </div>
         </div>

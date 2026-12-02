@@ -1,7 +1,6 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createMockOrdersService, MOCK_STORE_OPENED_AT } from '@/lib/mocks/orders-service';
 import { ORDERS_PAGE_SIZE, orderItemsText, orderPaymentLabels, seoulOrderDate, type OrdersQuery, type OrdersResult, type OrdersService, type SalesOrder } from '@/lib/services/orders-service';
@@ -13,7 +12,6 @@ import RefundDialog from './RefundDialog';
 import styles from './orders.module.css';
 
 const assets = '/assets/sales-management/v2/orders';
-const orderBoardPath = '/sales-management/v2/pos/order-board';
 const filters = [{ label: '전체', refundedOnly: false }, { label: '환불완료', refundedOnly: true }] as const;
 const time = (value: string) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit' }).format(new Date(value));
 const dateTitle = (value: string) => value.split('-').map(Number).map((value, index) => `${value}${['년', '월', '일'][index]}`).join(' ');
@@ -60,10 +58,9 @@ function OrderItemsCell({ order }: { order: SalesOrder }) {
   </td>;
 }
 
-export default function OrdersPage({ service: providedService, storeOpenedAt = MOCK_STORE_OPENED_AT, onMobileBoard }: {
+export default function OrdersPage({ service: providedService, storeOpenedAt = MOCK_STORE_OPENED_AT }: {
   service?: OrdersService;
   storeOpenedAt?: string;
-  onMobileBoard?: () => void;
 }) {
   const operationalService = usePosSession()?.ordersService;
   const [service] = useState(() => providedService ?? operationalService ?? createMockOrdersService());
@@ -87,15 +84,6 @@ export default function OrdersPage({ service: providedService, storeOpenedAt = M
   useEffect(() => {
     if (query.date < minDate) setQuery(current => ({ ...current, date: minDate, page: 1 }));
   }, [minDate, query.date]);
-
-  useEffect(() => {
-    if (apiMode || !onMobileBoard || typeof window.matchMedia !== 'function') return;
-    const mobile = window.matchMedia('(max-width: 760px)');
-    const navigate = () => { if (mobile.matches) onMobileBoard(); };
-    navigate();
-    mobile.addEventListener('change', navigate);
-    return () => mobile.removeEventListener('change', navigate);
-  }, [apiMode, onMobileBoard]);
 
   useEffect(() => {
     if (!refundOrder && refundFocusId.current) {
@@ -156,7 +144,6 @@ export default function OrdersPage({ service: providedService, storeOpenedAt = M
 
   return <div className={styles.page} data-api={apiMode}>
     <PosHeader page="orders" initialHelp={false} />
-    {!apiMode && <div className={styles.mobileBoard}><Link href={orderBoardPath}>주문서 보드 열기</Link></div>}
     <main className={styles.body}>
       <div className={styles.dateRow}>
         <label className={styles.calendar}><CalendarIcon /><span className="sr-only">조회 날짜</span><input type="date" aria-label="조회 날짜" value={query.date} min={minDate} max={today} onChange={event => changeDate(event.target.value)} /></label>

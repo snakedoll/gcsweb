@@ -1,6 +1,7 @@
 import { QrshopStoreNotFoundError, type QrshopCatalogResult, type QrshopService } from './qrshop-service';
 import type { QrshopOrderResult, QrshopProduct } from '@/types/qrshop';
 import { checkPaymentStorage, readPaymentSession, savePaymentSession } from '@/lib/qrshop/payment-session';
+import { qrshopRoutes } from '@/lib/routes';
 
 type CatalogResponse = {
   store: NonNullable<QrshopCatalogResult['store']> & { isOpen?: boolean };
@@ -146,9 +147,7 @@ export function createQrshopApiService(storeSlug: string): QrshopService {
         const message = redact(typeof detail.message === 'string' ? detail.message : '결제창을 열지 못했습니다.');
         return new QrshopApiError(`결제창 오류 [${code}]: ${message}`, code);
       };
-      const redirectUrl = new URL('/QRshop/result', window.location.origin);
-      redirectUrl.searchParams.set('orderId', orderId);
-      redirectUrl.searchParams.set('storeSlug', storeSlug);
+      const redirectUrl = new URL(qrshopRoutes.order(storeSlug, orderId), window.location.origin);
       const { requestPayment } = await import('@portone/browser-sdk/v2');
       signal?.throwIfAborted();
       let paymentError: QrshopApiError | undefined;

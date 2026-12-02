@@ -11,6 +11,7 @@ import {
 } from '@/lib/mocks';
 import { createQrshopApiService, QrshopApiError } from '@/lib/services/qrshop-api-service';
 import { rememberCheckoutCart, takeRefundCart } from '@/lib/qrshop/payment-session';
+import { qrshopRoutes } from '@/lib/routes';
 import { QrshopStoreNotFoundError, type QrshopCatalogResult } from '@/lib/services/qrshop-service';
 import type { QrshopCartLine, QrshopProduct } from '@/types/qrshop';
 import QrshopCartPanel from './QrshopCartPanel';
@@ -170,7 +171,7 @@ export default function QrshopOrderClient({ storeSlug: routeStoreSlug }: { store
       const order = await service.createOrder({ termsAgreed: agreed, lines: refreshedLines, buyerName: '', buyerPhone: '', paymentMethod: 'online' });
       if (requestVersion !== catalogRequest.current) return;
       rememberCheckoutCart(storeSlug, order.orderId, Object.fromEntries(refreshedLines.map(line => [line.productId, line.quantity])));
-      router.push(`/QRshop/pay?orderId=${encodeURIComponent(order.orderId)}${storeSlug == null ? '' : `&storeSlug=${encodeURIComponent(storeSlug)}`}`);
+      if (storeSlug) router.push(qrshopRoutes.payment(storeSlug, order.orderId));
     } catch (error) {
       if (requestVersion === catalogRequest.current) {
         if (error instanceof QrshopStoreNotFoundError) setCatalog({ status: 'not-found', products: [] });

@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/button/Button';
-import { qrshopMockService } from '@/lib/mocks';
+import { qrshopRoutes } from '@/lib/routes';
 import { createQrshopApiService } from '@/lib/services/qrshop-api-service';
 import { markRefundCart, rememberCatalogOrder } from '@/lib/qrshop/payment-session';
 import { formatWon } from '@/lib/utils';
@@ -26,13 +26,10 @@ function ResultItems({ lines, label, className }: {
   </ul>;
 }
 
-export default function QrshopResultClient() {
+export default function QrshopResultClient({ storeSlug, orderId }: { storeSlug: string; orderId: string }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const orderId = searchParams.get('orderId');
-  const storeSlug = searchParams.get('storeSlug');
-  const service = useMemo(() => storeSlug === null ? qrshopMockService : createQrshopApiService(storeSlug), [storeSlug]);
-  const catalogUrl = storeSlug === null ? '/QRshop' : `/QRshop?storeSlug=${encodeURIComponent(storeSlug)}`;
+  const service = useMemo(() => createQrshopApiService(storeSlug), [storeSlug]);
+  const catalogUrl = qrshopRoutes.store(storeSlug);
   const [retry, setRetry] = useState(0);
   const [loadedService, setLoadedService] = useState<typeof service | null>(null);
   const [loadedOrderId, setLoadedOrderId] = useState<string | null>(null);

@@ -81,7 +81,7 @@ describe('QRshop 주문·결제 API', () => {
     const result = await createQrshopApiService('shop1234').startPayment!('order1');
     expect(result).toMatchObject({ status: 'pending', orderCode: '', failureCode: 'PAYMENT_NOT_COMPLETED' });
     expect(sdk.requestPayment).toHaveBeenCalledWith({ ...payment, paymentId: 'order1', totalAmount: 6200,
-      currency: 'CURRENCY_KRW', payMethod: 'CARD', redirectUrl: `${window.location.origin}/QRshop/result?orderId=order1&storeSlug=shop1234` });
+      currency: 'CURRENCY_KRW', payMethod: 'CARD', redirectUrl: `${window.location.origin}/qrshop/@shop1234/orders/order1` });
     expect(JSON.stringify(sdk.requestPayment.mock.calls)).not.toContain(session.guestToken);
     expect(fetcher.mock.calls.map(call => [call[0], call[1].method ?? 'GET'])).toEqual([
       ['/api/v2/qrshop/stores/shop1234/orders/order1/payment/verify', 'POST'], ['/api/v2/qrshop/stores/shop1234/orders/order1', 'GET'],

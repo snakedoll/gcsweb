@@ -1,6 +1,6 @@
 # QRshop v2 결제 프론트
 
-실제 상점 경로(`/QRshop/@slug` 또는 `?storeSlug=...`)는 v2 API와 PortOne browser-sdk 0.1.3을 사용한다. 상점 없는 `/QRshop` QA 경로는 기존 Mock만 사용하며 API 실패를 Mock으로 대체하지 않는다.
+방문객 화면은 `/qrshop/@{storeSlug}`(상품 목록), `/qrshop/@{storeSlug}/orders/{orderId}/payment`(결제창), `/qrshop/@{storeSlug}/orders/{orderId}`(결과)이며 v2 API와 PortOne browser-sdk 0.1.3을 사용한다. 주소는 `lib/routes.ts`의 `qrshopRoutes`로 만든다. 옛 주소(`/QRshop/@slug`, `/QRshop/pay`, `/QRshop/result`)는 새 주소로 영구 이동한다. API 실패를 Mock으로 대체하지 않는다.
 
 ## 계약과 흐름
 
@@ -9,7 +9,7 @@
 - 저장 사전 점검 실패 시 주문을 생성하지 않는다. 생성 후 실제 저장 실패 시 결제를 시작하지 않고 안내한다. 토큰은 서버에서 재발급받는 계약이 없어 저장 실패·삭제·다른 탭 진입 시 해당 주문의 자동 복구는 불가하다.
 - 결제 버튼은 서버 `verify` + `GET`으로 기존 결제를 먼저 확인한 뒤, 미결제/실패 주문만 SDK를 연다. 금액은 GET 응답을 사용하고 paymentId는 서버 orderId를 그대로 사용한다. 카드 결제와 KRW를 사용한다.
 - SDK 반환/예외/취소만으로 결제 성공·실패를 확정하지 않는다. `POST /api/v2/qrshop/stores/{storeSlug}/orders/<orderId>/payment/verify`와 `GET /api/v2/qrshop/stores/{storeSlug}/orders/<orderId>`에 `X-Guest-Token`을 전달하여 결과를 확인한다. 주문이 주소의 상점 것이 아니면 404다. 품절409 뒤에도 GET의 `failureCode`, `failureMessage`, 품절 항목을 보존한다.
-- SDK의 리다이렉트는 동일 출처 `/QRshop/result?orderId=...&storeSlug=...`로 복귀하며, 결과 페이지가 세션을 읽어 다시 서버 검증·조회한다. 쿼리의 SDK 결과는 신뢰하지 않는다.
+- SDK의 리다이렉트는 동일 출처 결과 화면 `/qrshop/@{storeSlug}/orders/{orderId}`로 복귀하며, 결과 페이지가 세션을 읽어 다시 서버 검증·조회한다. 쿼리의 SDK 결과는 신뢰하지 않는다.
 - PAID와 서버 주문번호가 있을 때만 완료 화면을 표시한다. PENDING, FAILED, CANCELED, REFUND_PENDING은 미결제·실패·취소·환불 확인 분기로 표시한다. 전체 결과 디자인은 후속 작업이다.
 - SDK 후 검증 통신 오류는 결제창을 재실행하지 않고 상태 확인만 재시도한다. 처리 중 중복 클릭/화면 내 이탈을 막고 새로고침·탭 닫기에는 브라우저 이탈 경고를 사용한다. 주문/상점 전환·언마운트된 요청은 화면과 라우팅을 갱신하지 않으며 사전 조회 대기 중 이탈하면 SDK를 열지 않는다.
 

@@ -6,7 +6,7 @@ import { StoreApiError } from '@/lib/services/sales-management-store-api-service
 import ProductsPage from './ProductsPage';
 
 const push = vi.hoisted(() => vi.fn());
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), usePathname: () => '/sales-management/v2/products', useSearchParams: () => new URLSearchParams() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), usePathname: () => '/seller/products', useSearchParams: () => new URLSearchParams() }));
 beforeEach(() => {
   push.mockReset();
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
@@ -103,7 +103,7 @@ describe('상품 관리 v2 화면', () => {
     expect(dialog).toHaveTextContent('상품 수정이 완료되었습니다.');
     expect(push).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole('button', { name: '확인' }));
-    expect(push).toHaveBeenCalledWith('/sales-management/v2/products');
+    expect(push).toHaveBeenCalledWith('/seller/products');
     expect((await service.getProducts()).items[1].name).toBe('이름 수정'); expect((await service.getProducts()).total).toBe(3);
     expect((await service.getProducts()).items[1].options).toEqual(previousOptions.slice(1));
     expect(screen.queryByText('NEW')).not.toBeInTheDocument();
@@ -241,7 +241,7 @@ describe('상품 관리 v2 화면', () => {
     expect((await service.getProducts()).items[0].imageUrl).toBeUndefined();
     expect(push).not.toHaveBeenCalled();
     fireEvent(dialog, new Event('cancel', { bubbles: false, cancelable: true }));
-    expect(push).toHaveBeenCalledWith('/sales-management/v2/products');
+    expect(push).toHaveBeenCalledWith('/seller/products');
   });
   it('수정 처리 중과 완료 모달 표시 중에 중복 제출을 막는다', async () => {
     const { service } = await ready({ form: true, id: 'landing-product-1', count: 1 });

@@ -130,19 +130,19 @@ npm run db:studio
 
 Next.js 14 App Router 풀스택. 프론트와 백엔드가 한 저장소에 있다.
 
-- **프론트**: `app/(main)`, `app/(auth)`, `app/QRshop`, `app/admin` 등 페이지 + `components/`, `hooks/`, `stores/`(Zustand), TanStack Query.
+- **프론트**: `app/(main)`, `app/(auth)`, `app/seller`(판매자), `app/qrshop`(방문객), `app/admin` 등 페이지 + `components/`, `hooks/`, `stores/`(Zustand), TanStack Query.
 - **백엔드**: `app/api/**/route.ts` + `lib/` + `prisma/schema.prisma`(PostgreSQL). 별도 서비스 계층 없이 **라우트 핸들러가 Prisma를 직접 호출**하고 도메인 헬퍼만 `lib/`로 뺀다(`lib/qrshop/*`, `lib/payment/*`, `lib/variant-signature.ts` 등).
-- **API 경로 세대**: `app/api/v1/<도메인>/...`(auth, mypage, shop, qrshop, fund, payment, archive, admin 등), v1 밖의 `app/api/{admin,user,auth/[...nextauth]}`, 신규 `app/api/v2/...`(현재 `qrshop/*`, `admin/members`).
+- **API 경로 세대**: `app/api/v1/<도메인>/...`(auth, mypage, shop, qrshop, fund, payment, archive, admin 등), v1 밖의 `app/api/{admin,user,auth/[...nextauth]}`, 신규 `app/api/v2/...`(현재 `seller/*`, `qrshop/*`, `admin/members`).
 - **응답 형식**: `lib/api-response.ts`의 `apiSuccess` / `apiError` / `apiErrors.*` → `{ status: 'success'|'error', code?, message, data }`. 새 코드는 반드시 이것을 쓴다. 성공은 200, 409만 도메인 에러 코드, 한글 메시지는 짧은 명사구("유효하지 않은 상점 아이디").
-- **인증/권한**: NextAuth(JWT 세션, `lib/auth.ts`). `middleware.ts`는 `/admin/*` **페이지**만 검사하고 API는 보호하지 않는다. 어드민 API는 라우트 안에서 `requireAdmin()`(`lib/admin-auth.ts`, `User.memberType === 2`)을 호출한다. `memberType`: 0 일반 / 1 전공 / 2 관리자.
+- **인증/권한**: NextAuth(JWT 세션, `lib/auth.ts`). `middleware.ts`는 `/admin/*`·`/seller/*` **페이지**만 로그인을 검사하고 API는 보호하지 않는다. 옛 화면 주소(`/QRshop/*`, `/sales-management/*`)는 새 주소로 영구 이동시킨다(`lib/legacy-routes.ts`). 어드민 API는 라우트 안에서 `requireAdmin()`(`lib/admin-auth.ts`, `User.memberType === 2`)을 호출한다. `memberType`: 0 일반 / 1 전공 / 2 관리자.
 - **입력 검증**: Zod. 공용 스키마는 `lib/validations/`, 라우트 전용은 라우트 파일 안.
 - **DB 접근**: `lib/db.ts`의 `prisma` 싱글턴만 사용(`lib/db.ts` 수정 금지, `lib/auth.ts`는 주의).
 
 ### QRshop v2 (현장 판매, 방문객 온라인결제)
 
-- 화면: `app/QRshop/(v2)/`(`[storeSlug]`, `pay`, `result`) → `components/qrshop/v2/*`. 구버전은 `app/QRshop/v1`.
+- 화면: 방문객 `app/qrshop/`(`[storeSlug]` = `/qrshop/@상점`, `[storeSlug]/orders/[orderId]` 결과, `.../payment` 결제창, `terms`) → `components/qrshop/v2/*`. 판매자 `app/seller/*`(`home`, `store`, `products`, `pos`, `pos/exposure`, `orders`, `staff/invite/[inviteCode]`) → `components/sales-management/v2/*`. 화면 주소는 `lib/routes.ts`에서만 만든다.
 - 서버: 판매자 `app/api/v2/seller/*`(상점·상품·현장 포스·주문 조회·직원, 로그인으로 상점을 찾음) + 방문객 `app/api/v2/qrshop/stores/[storeSlug]/*`(상품 조회, 주문 생성·조회, 결제 검증) + 결제 웹훅 `app/api/v2/qrshop/payment/webhook` + `lib/qrshop/*`.
-- 프론트 서비스: `lib/services/qrshop-service.ts`의 `QrshopService` 인터페이스. 실제 상점 경로는 `createQrshopApiService(storeSlug)`(`lib/services/qrshop-api-service.ts`)로 v2 API를 호출하고, 상점 없는 `/QRshop` QA 경로만 `lib/mocks/qrshop-service.ts` Mock을 쓴다. 상세 계약은 `docs/qrshop-payment.md`.
+- 프론트 서비스: `lib/services/qrshop-service.ts`의 `QrshopService` 인터페이스. 상점 화면은 `createQrshopApiService(storeSlug)`(`lib/services/qrshop-api-service.ts`)로 v2 API를 호출한다. 상세 계약은 `docs/qrshop-payment.md`.
 - 주문번호: `OrderNumber` 테이블(Order 1:1, 상점·KST 일자별 `orderNo` 1부터). /shop 주문도 플레이스홀더 상점의 OrderNumber를 쓴다. 옛 11자리 `orderCode` 규칙은 폐기됨.
 - 결제: PortOne V2, paymentId = `Order.id`. 재고 차감은 결제 확정 트랜잭션(`lib/qrshop/payment-confirm.ts`, verify·웹훅 공용, 멱등). 결제 후 재고 부족이면 전액 환불 + `CANCELED`(`STOCK_SHORTAGE`).
 - 방문객 식별: 주문별 게스트 토큰(헤더 `X-Guest-Token`).

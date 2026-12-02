@@ -27,7 +27,7 @@ async function submitLogin() {
 describe('로그인과 판매관리 복귀', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    navigation.search = new URLSearchParams('callbackUrl=%2Fsales-management%2Fv2%3Fstate%3Dempty');
+    navigation.search = new URLSearchParams('callbackUrl=%2Fseller%2Fhome%3Fstate%3Dempty');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ status: 'success' }) }));
     vi.mocked(signIn).mockResolvedValue({ ok: true, status: 200, error: null, url: '/' });
   });
@@ -36,8 +36,8 @@ describe('로그인과 판매관리 복귀', () => {
   it('NextAuth 세션 생성 후 판매관리의 원래 경로로 복귀한다', async () => {
     render(<LoginPage />);
     await submitLogin();
-    expect(signIn).toHaveBeenCalledWith('credentials', expect.objectContaining({ callbackUrl: '/sales-management/v2?state=empty', redirect: false }));
-    expect(navigation.push).toHaveBeenCalledWith('/sales-management/v2?state=empty');
+    expect(signIn).toHaveBeenCalledWith('credentials', expect.objectContaining({ callbackUrl: '/seller/home?state=empty', redirect: false }));
+    expect(navigation.push).toHaveBeenCalledWith('/seller/home?state=empty');
     expect(navigation.refresh).toHaveBeenCalledOnce();
   });
 
@@ -103,6 +103,6 @@ describe('로그인과 판매관리 복귀', () => {
     render(<LoginPage />);
     fireEvent.click(screen.getByRole('button', { name: '카카오 로그인' }));
     expect(await screen.findByText('카카오 로그인을 시작할 수 없습니다. 잠시 후 다시 시도해 주세요.')).toBeInTheDocument();
-    expect(signIn).toHaveBeenCalledWith('kakao', { callbackUrl: '/sales-management/v2?state=empty', redirect: false });
+    expect(signIn).toHaveBeenCalledWith('kakao', { callbackUrl: '/seller/home?state=empty', redirect: false });
   });
 });

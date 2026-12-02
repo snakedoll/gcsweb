@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import Link from 'next/link';
 import Button from '@/components/ui/button/Button';
 import { qrshopTerms } from './qrshop-terms';
 
@@ -17,8 +16,7 @@ export default function QrshopTerms({ onClose }: { onClose?: () => void }) {
       </div>
     </div>
     <div className="shrink-0 px-4 pb-[max(50px,env(safe-area-inset-bottom))] pt-[17px]">
-      {onClose ? <Button type="button" color="orange" className="h-[55px] rounded-[4px]" onClick={onClose}>확인</Button>
-        : <Link href="/QRshop" className="flex h-[55px] w-full items-center justify-center rounded-[4px] bg-orange-5 text-neutral-2 typo-body-small-bold">확인</Link>}
+      <Button type="button" color="orange" className="h-[55px] rounded-[4px]" onClick={onClose ?? (() => window.history.back())}>확인</Button>
     </div>
   </div>;
 }

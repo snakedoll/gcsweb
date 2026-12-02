@@ -1,5 +1,6 @@
 import type { SalesManagementV2Service } from '@/lib/services/sales-management-service';
 import type { SalesProduct, SellerLandingSummary } from '@/types/sales-management';
+import { qrshopRoutes } from '@/lib/routes';
 import { MockServiceError } from './mock-service';
 
 export type LandingV2MockState = 'success' | 'empty' | 'store-only' | 'no-image' | 'loading' | 'error' | 'no-sales';
@@ -13,7 +14,7 @@ export function parseLandingV2MockState(value?: string): LandingV2MockState {
 
 const assetRoot = '/assets/sales-management/v2';
 const mockVisitorOrderUrl = (identifier: string) => new URL(
-  `/QRshop?store=${encodeURIComponent(identifier)}`,
+  qrshopRoutes.store(identifier),
   typeof window === 'undefined' ? 'http://localhost:3000' : window.location.origin,
 ).href;
 

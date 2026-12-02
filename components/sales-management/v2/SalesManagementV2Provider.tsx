@@ -7,6 +7,7 @@ import { createPosApiService } from '@/lib/services/pos-api-service';
 import { createOrdersApiService } from '@/lib/services/orders-api-service';
 import { createPosStaffApiService, getOperationalStoreRole } from '@/lib/services/pos-staff-api-service';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { sellerRoutes } from '@/lib/routes';
 import { createStoreApiService } from '@/lib/services/sales-management-store-api-service';
 import { createMockProductAnalyticsService } from '@/lib/mocks/product-analytics-service';
 import type { ProductAnalyticsService } from '@/lib/services/product-analytics-service';
@@ -25,14 +26,9 @@ export default function SalesManagementV2Provider({ children, service }: { child
   )));
   const [productAnalyticsService] = useState(() => createMockProductAnalyticsService());
   const apiMode = activeService.dataSource === 'api';
-  const analytics = pathname?.startsWith('/sales-management/v2/analytics');
-  const orderBoard = pathname?.startsWith('/sales-management/v2/pos/order-board');
-  const operational = pathname === '/sales-management/v2/orders' || pathname === '/sales-management/v2/pos' ||
-    pathname?.startsWith('/sales-management/v2/pos/');
+  const operational = pathname === sellerRoutes.orders || pathname === sellerRoutes.pos ||
+    pathname?.startsWith(`${sellerRoutes.pos}/`);
   const storeSlug = searchParams.get('storeSlug') ?? undefined;
-  if (apiMode && (analytics || orderBoard)) {
-    return <main><p role="status">{analytics ? '상품 분석' : '주문서 보드'} 연동은 준비 중이에요.</p><Link href="/sales-management/v2">판매 관리 홈으로</Link></main>;
-  }
 
   return <ServiceContext.Provider value={activeService}>
     {apiMode ? operational ? <OperationalApiProvider key={storeSlug === undefined ? 'owner' : `store:${storeSlug}`} storeSlug={storeSlug}>
@@ -62,10 +58,10 @@ function OperationalApiProvider({ children, storeSlug }: { children: ReactNode; 
 
   if (loadError) return <main><p role="alert">현장 운영 권한을 확인하지 못했어요.</p>
     <button type="button" onClick={() => setRetry(attempt => attempt + 1)}>다시 확인</button>
-    <Link href="/sales-management/v2">판매 관리 홈으로</Link></main>;
+    <Link href={sellerRoutes.home}>판매 관리 홈으로</Link></main>;
   if (access === undefined) return <p role="status">현장 운영 권한을 확인하는 중입니다.</p>;
   if (!access) return <main><p role="status">현장 운영 권한이 있는 상점을 찾을 수 없어요.</p>
-    <Link href="/sales-management/v2">판매 관리 홈으로</Link></main>;
+    <Link href={sellerRoutes.home}>판매 관리 홈으로</Link></main>;
 
   return <AuthorizedOperationalProvider role={access.role} storeId={access.store.storeId} storeSlug={storeSlug}>
     {children}

@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import Button from '@/components/ui/button/Button';
+import { sellerRoutes } from '@/lib/routes';
 import { getAnalyticsDayButtons, type ProductAnalyticsService } from '@/lib/services/product-analytics-service';
 import type { ProductAnalyticsEventDraft, ProductAnalyticsGroup, ProductAnalyticsReport } from '@/types/product-analytics';
 import { useProductAnalyticsService } from '../SalesManagementV2Provider';
@@ -61,7 +62,7 @@ export function ProductAnalyticsScreen({ service }: { service: ProductAnalyticsS
 
   return <div className={styles.page}>
     <header className={styles.header}>
-      <Link href="/sales-management/v2" aria-label="판매 관리 홈으로">
+      <Link href={sellerRoutes.home} aria-label="판매 관리 홈으로">
         <Image src="/assets/sales-management/v2/products/back.svg" alt="" width={28} height={28} />
       </Link>
       <h1>데이터 관리</h1>

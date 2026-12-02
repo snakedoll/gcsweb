@@ -1,5 +1,7 @@
+import { sellerRoutes } from '@/lib/routes';
+
 export const MOCK_STAFF_INVITE_TOKEN = 'demo';
-export const MOCK_STAFF_INVITE_PATH = `/sales-management/v2/staff/join/${MOCK_STAFF_INVITE_TOKEN}`;
+export const MOCK_STAFF_INVITE_PATH = sellerRoutes.staffInvite(MOCK_STAFF_INVITE_TOKEN);
 export const MOCK_STAFF_REQUEST_ID = 'mock-staff-invite-applicant';
 export const MOCK_STAFF_APPLICANT_NAME = 'Mock 신청자';
 

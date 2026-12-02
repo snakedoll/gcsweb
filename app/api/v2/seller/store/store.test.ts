@@ -70,7 +70,7 @@ describe('POST /api/v2/seller/store', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       status: 'success',
-      data: { storeId: 's1', name: '가게', storeSlug: 'abcd', storeUrl: 'https://example.com/QRshop/@abcd' },
+      data: { storeId: 's1', name: '가게', storeSlug: 'abcd', storeUrl: 'https://example.com/qrshop/@abcd' },
     });
     expect(store.create.mock.calls[0][0].data).toEqual({ userId: 'u1', name: '가게', storeSlug: 'abcd' });
   });
@@ -107,7 +107,7 @@ describe('GET /api/v2/seller/store', () => {
     const body = await (await GET()).json();
     expect(body.data).toMatchObject({
       storeId: 's1',
-      storeUrl: 'https://example.com/QRshop/@abcd',
+      storeUrl: 'https://example.com/qrshop/@abcd',
       createdAt: '2026-10-02T00:00:00.000Z',
       hasSalesHistory: true,
     });
@@ -133,7 +133,7 @@ describe('PATCH /api/v2/seller/store', () => {
     store.findUnique.mockResolvedValue(current);
     store.update.mockResolvedValue({ ...current, name: '새이름' });
     const body = await (await patch({ name: '새이름' })).json();
-    expect(body.data).toMatchObject({ name: '새이름', storeUrl: 'https://example.com/QRshop/@abcd', urlReissued: false });
+    expect(body.data).toMatchObject({ name: '새이름', storeUrl: 'https://example.com/qrshop/@abcd', urlReissued: false });
     expect(store.findUnique.mock.calls[0][0].where).toEqual({ userId: 'u1' });
     expect(store.update.mock.calls[0][0]).toMatchObject({ where: { storeId: 's1' }, data: { name: '새이름' } });
   });
@@ -142,7 +142,7 @@ describe('PATCH /api/v2/seller/store', () => {
     store.findUnique.mockResolvedValue(current);
     store.update.mockResolvedValue({ ...current, storeSlug: 'newslug' });
     const body = await (await patch({ storeSlug: 'newslug' })).json();
-    expect(body.data).toMatchObject({ storeUrl: 'https://example.com/QRshop/@newslug', urlReissued: true });
+    expect(body.data).toMatchObject({ storeUrl: 'https://example.com/qrshop/@newslug', urlReissued: true });
     expect(store.update.mock.calls[0][0].data).toEqual({ storeSlug: 'newslug' });
   });
 
@@ -166,7 +166,7 @@ describe('GET /api/v2/seller/store/qrcode', () => {
   it('로그인한 사용자 상점의 현재 storeSlug URL로 SVG를 만든다', async () => {
     store.findUnique.mockResolvedValue({ storeSlug: 'abcd' });
     const body = await (await getQrCode()).json();
-    expect(body.data.storeUrl).toBe('https://example.com/QRshop/@abcd');
+    expect(body.data.storeUrl).toBe('https://example.com/qrshop/@abcd');
     expect(body.data.svg).toContain('<svg');
     expect(store.findUnique.mock.calls[0][0].where).toEqual({ userId: 'u1' });
   });

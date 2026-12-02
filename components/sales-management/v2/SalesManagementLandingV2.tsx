@@ -9,18 +9,20 @@ import Modal from '@/components/ui/common/Modal';
 import { createMockLandingV2Service, type LandingV2MockState } from '@/lib/mocks/sales-management-landing-v2-service';
 import type { SalesManagementLandingV2Service } from '@/lib/services/sales-management-service';
 import type { SalesProduct, SellerLandingSummary, VisitorOrderQr } from '@/types/sales-management';
+import { sellerRoutes } from '@/lib/routes';
 import VisitorQrDialog, { LandingDialog } from './VisitorQrDialog';
+import { PREPARING_MESSAGES } from './preparing';
 import { useSalesManagementV2Service } from './SalesManagementV2Provider';
 import styles from './landing.module.css';
 import { truncate } from './truncate';
 
 const assetRoot = '/assets/sales-management/v2';
 const format = (value: number) => value.toLocaleString('ko-KR');
-const shortcuts = [
-  ['현장 운영', 'POS/QR샵 관리', '/sales-management/v2/pos', false],
-  ['데이터 관리', '매출/판매 리포트 보기', '/sales-management/v2/analytics', true],
-  ['주문 관리', '전체 주문내역 조회하기', '/sales-management/v2/orders', false],
-] as const;
+const shortcuts: { title: string; description: string; href?: string; preparing?: string }[] = [
+  { title: '현장 운영', description: 'POS/QR샵 관리', href: sellerRoutes.pos },
+  { title: '데이터 관리', description: '매출/판매 리포트 보기', preparing: PREPARING_MESSAGES.analytics },
+  { title: '주문 관리', description: '전체 주문내역 조회하기', href: sellerRoutes.orders },
+];
 
 function LandingFrame({ children }: { children: ReactNode }) {
   return <div className={styles.page}>
@@ -84,10 +86,10 @@ export default function SalesManagementLandingV2({ mockState = 'success', servic
   }, [summary?.recentProducts]);
 
   function notify(message: string) { setToast({ message }); }
-  function showShortcutRequirement(mockOnly: boolean) {
-    if (mockOnly && service.dataSource === 'api') notify('상품 분석 연동은 준비 중이에요.');
-    else if (!summary?.store) notify('해당 기능은 상점/상품 등록 후 이용 가능합니다.');
+  function showShortcutRequirement(preparing?: string) {
+    if (!summary?.store) notify('해당 기능은 상점/상품 등록 후 이용 가능합니다.');
     else if (!summary.productCount) notify('해당 기능은 상품 등록 후 이용 가능합니다.');
+    else if (preparing) notify(preparing);
   }
   async function openQr() {
     setQrPending(true);
@@ -116,7 +118,7 @@ export default function SalesManagementLandingV2({ mockState = 'success', servic
 
   if (error) return <LandingFrame><section className={styles.error} role="alert">
     <h2>{error}</h2><p>잠시 후 다시 시도해주세요.</p>
-    <Link className={styles.registerLink} href="/sales-management/v2">다시 불러오기</Link>
+    <Link className={styles.registerLink} href={sellerRoutes.home}>다시 불러오기</Link>
   </section></LandingFrame>;
   if (!summary) return <LandingV2Loading />;
 
@@ -128,14 +130,14 @@ export default function SalesManagementLandingV2({ mockState = 'success', servic
           <div className={styles.profileInfo}>
             <div><h2>{summary.store.name}</h2><p>@{summary.store.storeIdentifier}</p></div>
             <div className={styles.profileActions}>
-              <Link className={styles.editStore} href="/sales-management/v2/store">수정하기</Link>
+              <Link className={styles.editStore} href={sellerRoutes.store}>수정하기</Link>
               <Button color="white" size="s" className={styles.qrButton} disabled={qrPending} onClick={openQr}
                 leftIcon={<Image src={`${assetRoot}/qr-icon.svg`} alt="" width={17} height={17} />}>QR 발급받기</Button>
             </div>
           </div>
         </> : <>
           <div className={styles.noStore}><h2>아직 상점이 등록되지 않았어요!</h2>
-            <Link className={styles.registerLink} href="/sales-management/v2/store">상점 등록 하러가기</Link>
+            <Link className={styles.registerLink} href={sellerRoutes.store}>상점 등록 하러가기</Link>
           </div>
         </>}
       </div>
@@ -147,7 +149,7 @@ export default function SalesManagementLandingV2({ mockState = 'success', servic
     </section>
 
     {summary.productCount ? <section className={styles.products} aria-label="상품 관리">
-      <Link className={styles.sectionHeading} href="/sales-management/v2/products">상품 관리<Image src={`${assetRoot}/right.svg`} alt="" width={24} height={24} /></Link>
+      <Link className={styles.sectionHeading} href={sellerRoutes.products}>상품 관리<Image src={`${assetRoot}/right.svg`} alt="" width={24} height={24} /></Link>
       <p className={styles.recentLabel}>최근 등록 상품</p>
       <div className={`${styles.carousel} ${!atStart ? styles.scrolledCarousel : ''}`}>
         <button type="button" className={`${styles.carouselButton} ${styles.previousButton}`} aria-label="이전 상품 보기"
@@ -168,7 +170,7 @@ export default function SalesManagementLandingV2({ mockState = 'success', servic
                 <p className={styles.stock}>옵션 {product.options.length}개 / 재고 {format(product.stock)}개</p>
               </div>
               <div className={styles.productActions}>
-                <Link href={`/sales-management/v2/products/${product.id}/edit`} aria-label={`${product.name} 수정`}>수정</Link>
+                <Link href={sellerRoutes.editProduct(product.id)} aria-label={`${product.name} 수정`}>수정</Link>
                 {!product.hasSalesHistory && <Button color="white" size="s" onClick={() => { setDeleteError(''); setDeleting(product); }} aria-label={`${product.name} 삭제`}>삭제</Button>}
               </div>
             </div>
@@ -182,16 +184,16 @@ export default function SalesManagementLandingV2({ mockState = 'success', servic
       </div>
     </section> : <section className={`${styles.emptyProducts} ${summary.store ? styles.storeOnly : ''}`} aria-label="상품 관리">
       <h2>아직 상품이 등록 되지 않았어요!</h2>
-      {summary.store ? <Link href="/sales-management/v2/products/new" className={styles.registerLink}>상품 등록 하러가기</Link>
+      {summary.store ? <Link href={sellerRoutes.newProduct} className={styles.registerLink}>상품 등록 하러가기</Link>
         : <p>상점 등록 후 상품 등록이 가능해요</p>}
     </section>}
 
     <nav className={styles.shortcuts} aria-label="판매 관리 바로가기">
-      {shortcuts.map(([title, description, href, mockOnly]) => (!mockOnly || service.dataSource !== 'api') && summary.store && summary.productCount > 0
+      {shortcuts.map(({ title, description, href, preparing }) => href && summary.store && summary.productCount > 0
         ? <Link key={title} href={href}>
           <span>{title}<Image src={`${assetRoot}/right.svg`} alt="" width={24} height={24} /></span><p>{description}</p>
         </Link>
-        : <button key={title} type="button" onClick={() => showShortcutRequirement(mockOnly)}>
+        : <button key={title} type="button" onClick={() => showShortcutRequirement(preparing)}>
           <span>{title}<Image src={`${assetRoot}/right.svg`} alt="" width={24} height={24} /></span><p>{description}</p>
         </button>)}
     </nav>

@@ -3,7 +3,7 @@ import type { ProductFormInput } from '@/types/sales-management';
 import { createStoreApiService } from './sales-management-store-api-service';
 
 const fetcher = vi.fn();
-const store = { storeId: 'store-db', name: '가게', storeSlug: 'abcd', storeUrl: '/QRshop/@abcd' };
+const store = { storeId: 'store-db', name: '가게', storeSlug: 'abcd', storeUrl: '/qrshop/@abcd' };
 const product = {
   id: 'product-db', name: '가방', imageUrl: '/api/v1/images/image-db', category: { id: 'cat-db', name: '가방류' },
   price: 1000, totalStock: 5, usesOptions: true, hasSalesHistory: true,

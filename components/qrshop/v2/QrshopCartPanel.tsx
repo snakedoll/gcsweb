@@ -5,6 +5,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import Button from '@/components/ui/button/Button';
+import { qrshopRoutes } from '@/lib/routes';
 import { formatWon } from '@/lib/utils';
 import type { QrshopCartLine } from '@/types/qrshop';
 import { QrshopTermsDialog } from './terms/QrshopTerms';
@@ -124,7 +125,7 @@ export default function QrshopCartPanel(props: Props) {
           <span aria-hidden className={`h-full w-full ${agreed && lines.length > 0 ? 'bg-orange-5' : 'bg-neutral-6'}`} style={{ mask: checkMask, WebkitMask: checkMask }} />
         </span>
         <label htmlFor="qrshop-v2-agreement" className="cursor-pointer">결제 시, 쇼핑몰 이용약관 및 결제에 동의합니다.</label>
-        <Link href="/QRshop/terms" aria-label="쇼핑몰 이용약관 보기" aria-haspopup="dialog"
+        <Link href={qrshopRoutes.terms} aria-label="쇼핑몰 이용약관 보기" aria-haspopup="dialog"
           className="-ml-1 flex h-[13px] w-[13px] shrink-0 items-center justify-center"
           onClick={event => {
             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

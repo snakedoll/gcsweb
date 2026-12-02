@@ -30,11 +30,11 @@ describe('todayRangeInKst', () => {
 });
 
 describe('buildVisitorOrderUrl', () => {
-  it('상점 슬러그를 쿼리로 붙인다', () => {
-    expect(buildVisitorOrderUrl('itjang-shop')).toBe('/QRshop?store=itjang-shop');
+  it('방문객 상점 화면 주소(/qrshop/@상점)를 만든다', () => {
+    expect(buildVisitorOrderUrl('itjangshop')).toBe('/qrshop/@itjangshop');
   });
 
   it('슬러그를 URL 인코딩한다', () => {
-    expect(buildVisitorOrderUrl('잇장 샵')).toBe('/QRshop?store=%EC%9E%87%EC%9E%A5%20%EC%83%B5');
+    expect(buildVisitorOrderUrl('잇장 샵')).toBe('/qrshop/@%EC%9E%87%EC%9E%A5%20%EC%83%B5');
   });
 });

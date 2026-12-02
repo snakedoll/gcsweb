@@ -29,7 +29,7 @@ async function ready(service = createMockLandingV2Service()) {
 describe('판매관리 랜딩 v2', () => {
   it('상점 미등록 시 상점 등록만 안내하고 바로가기를 제한한다', async () => {
     render(<SalesManagementLandingV2 mockState="empty" />);
-    expect(await screen.findByRole('link', { name: '상점 등록 하러가기' })).toHaveAttribute('href', '/sales-management/v2/store');
+    expect(await screen.findByRole('link', { name: '상점 등록 하러가기' })).toHaveAttribute('href', '/seller/store');
     expect(screen.queryByRole('link', { name: '상품 등록 하러가기' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'QR 발급받기' })).not.toBeInTheDocument();
     expect(screen.getByRole('img', { name: '상점 기본 프로필' })).toBeInTheDocument();
@@ -44,27 +44,28 @@ describe('판매관리 랜딩 v2', () => {
     expect(within(cards[0]).getByRole('button', { name: /삭제/ })).toBeInTheDocument();
     expect(within(cards[2]).queryByRole('button', { name: /삭제/ })).not.toBeInTheDocument();
     expect(within(cards[2]).getByRole('link', { name: /수정/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '수정하기' })).toHaveAttribute('href', '/sales-management/v2/store');
+    expect(screen.getByRole('link', { name: '수정하기' })).toHaveAttribute('href', '/seller/store');
   });
 
   it('상점만 등록되어도 QR은 허용하고 바로가기는 상품 등록까지 제한한다', async () => {
     await ready(createMockLandingV2Service('store-only'));
-    expect(screen.getByRole('link', { name: '상품 등록 하러가기' })).toHaveAttribute('href', '/sales-management/v2/products/new');
+    expect(screen.getByRole('link', { name: '상품 등록 하러가기' })).toHaveAttribute('href', '/seller/products/new');
     fireEvent.click(screen.getByRole('button', { name: /데이터 관리/ }));
     expect(screen.getByRole('status')).toHaveTextContent('해당 기능은 상품 등록 후 이용 가능합니다.');
     fireEvent.click(screen.getByRole('button', { name: 'QR 발급받기' }));
     expect(await screen.findByRole('dialog', { name: '방문객 주문 QR' })).toBeInTheDocument();
   });
 
-  it('등록 상태의 통계와 최근 상품을 표시하고 POS·상품 분석·주문조회 진입을 연결한다', async () => {
+  it('등록 상태의 통계와 최근 상품을 표시하고 POS·주문조회는 연결, 상품 분석은 준비 중으로 안내한다', async () => {
     await ready();
     expect(screen.getByText('36개')).toBeInTheDocument();
     expect(screen.getByText('128,000원')).toBeInTheDocument();
     expect(screen.getByText('128건')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /현장 운영/ })).toHaveAttribute('href', '/sales-management/v2/pos');
+    expect(screen.getByRole('link', { name: /현장 운영/ })).toHaveAttribute('href', '/seller/pos');
     expect(within(screen.getByRole('list', { name: '최근 등록 상품' })).getAllByRole('listitem')).toHaveLength(6);
-    expect(screen.getByRole('link', { name: /주문 관리/ })).toHaveAttribute('href', '/sales-management/v2/orders');
-    expect(screen.getByRole('link', { name: /데이터 관리/ })).toHaveAttribute('href', '/sales-management/v2/analytics');
+    expect(screen.getByRole('link', { name: /주문 관리/ })).toHaveAttribute('href', '/seller/orders');
+    fireEvent.click(screen.getByRole('button', { name: /데이터 관리/ }));
+    expect(screen.getByRole('status')).toHaveTextContent('상품 분석 연동은 준비 중이에요.');
   });
 
   it('삭제 취소는 데이터를 유지하고 확인하면 목록·상품 수를 갱신한다', async () => {
@@ -177,7 +178,7 @@ describe('판매관리 랜딩 v2', () => {
     trigger.focus(); fireEvent.click(trigger);
     const dialog = await screen.findByRole('dialog', { name: '방문객 주문 QR' });
     const url = screen.getByRole('textbox', { name: '방문객 주문 URL' }) as HTMLInputElement;
-    expect(url.value).toContain('/QRshop?store=');
+    expect(url.value).toContain('/qrshop/@');
     fireEvent.click(screen.getByRole('button', { name: '방문객 주문 URL 복사' }));
     expect(await within(dialog).findByRole('status')).toHaveTextContent('복사했어요.');
     expect(writeText).toHaveBeenCalledWith(url.value);
@@ -193,7 +194,7 @@ describe('판매관리 랜딩 v2', () => {
   it('QR 이미지가 로드되면 다운로드와 인쇄를 제공한다', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {});
     const service = await ready();
-    vi.spyOn(service, 'getVisitorOrderQr').mockResolvedValue({ imageUrl: 'data:image/svg+xml,%3Csvg%2F%3E', visitorOrderUrl: 'https://example.com/QRshop/@abcd' });
+    vi.spyOn(service, 'getVisitorOrderQr').mockResolvedValue({ imageUrl: 'data:image/svg+xml,%3Csvg%2F%3E', visitorOrderUrl: 'https://example.com/qrshop/@abcd' });
     fireEvent.click(screen.getByRole('button', { name: 'QR 발급받기' }));
     const image = await screen.findByAltText('방문객 주문 QR 코드');
     fireEvent.load(image);
@@ -216,7 +217,7 @@ describe('판매관리 랜딩 v2', () => {
     render(<SalesManagementLandingV2 mockState="error" />);
     expect(screen.getByRole('status', { name: '판매 관리 정보를 불러오는 중' })).toBeInTheDocument();
     expect(await screen.findByRole('alert')).toHaveTextContent('판매 관리 정보를 불러오지 못했어요.');
-    expect(screen.getByRole('link', { name: '다시 불러오기' })).toHaveAttribute('href', '/sales-management/v2');
+    expect(screen.getByRole('link', { name: '다시 불러오기' })).toHaveAttribute('href', '/seller/home');
   });
 });
 
@@ -225,10 +226,10 @@ it('API 랜딩에서 POS와 주문 관리가 열리고 상품 분석은 준비 �
   const service = { ...createMockLandingV2Service(), dataSource: 'api' as const };
   await ready(service);
   expect(screen.getByText('36개')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: '상품 관리' })).toHaveAttribute('href', '/sales-management/v2/products');
+  expect(screen.getByRole('link', { name: '상품 관리' })).toHaveAttribute('href', '/seller/products');
   expect(screen.getByRole('list', { name: '최근 등록 상품' })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: /현장 운영/ })).toHaveAttribute('href', '/sales-management/v2/pos');
-  expect(screen.getByRole('link', { name: /주문 관리/ })).toHaveAttribute('href', '/sales-management/v2/orders');
+  expect(screen.getByRole('link', { name: /현장 운영/ })).toHaveAttribute('href', '/seller/pos');
+  expect(screen.getByRole('link', { name: /주문 관리/ })).toHaveAttribute('href', '/seller/orders');
   fireEvent.click(screen.getByRole('button', { name: /데이터 관리/ }));
   expect(screen.getByRole('status')).toHaveTextContent('상품 분석 연동은 준비 중이에요.');
 });

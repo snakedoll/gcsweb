@@ -9,7 +9,8 @@ import TextField from '@/components/ui/common/TextField';
 import type { SalesProduct, ProductFormInput } from '@/types/sales-management';
 import type { SalesManagementV2Service } from '@/lib/services/sales-management-service';
 import ProductDialog from './ProductDialog';
-import { productAssets, productsPath } from './ProductsShell';
+import { sellerRoutes } from '@/lib/routes';
+import { productAssets } from './ProductsShell';
 import styles from './products.module.css';
 import landingStyles from '../landing.module.css';
 
@@ -191,7 +192,7 @@ export default function ProductForm({ product, storeId, categories, service, onS
     {toast && <div role="alert" className={landingStyles.toast}>
       <Image src="/assets/sales-management/v2/info.svg" alt="" width={21.5} height={21.5} /><p>{toast.message}</p>
     </div>}
-    {completed && <ProductDialog kind="updated" onDismiss={() => router.push(productsPath)} />}
+    {completed && <ProductDialog kind="updated" onDismiss={() => router.push(sellerRoutes.products)} />}
     {confirming && <ProductDialog kind="create" onConfirm={save} onDismiss={() => setConfirming(false)} />}
   </>;
 }
