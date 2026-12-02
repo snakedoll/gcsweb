@@ -196,7 +196,7 @@ describe('QRshop 실제 결제 경로', () => {
     const view = render(<QrshopResultClient />);
     expect(await screen.findByRole('heading', { name: '결제가 완료되었습니다' })).toBeInTheDocument();
     expect(screen.getByText('23')).toBeInTheDocument();
-    expect(fetcher).toHaveBeenNthCalledWith(1, '/api/v2/qrshop/orders/order1/payment/verify', { method: 'POST', headers: { 'X-Guest-Token': session.guestToken } });
+    expect(fetcher).toHaveBeenNthCalledWith(1, '/api/v2/qrshop/stores/shop1234/orders/order1/payment/verify', { method: 'POST', headers: { 'X-Guest-Token': session.guestToken } });
     expect(sdk.requestPayment).not.toHaveBeenCalled();
     view.unmount(); // A fresh page/service still uses this order's session, not React state.
     fetcher.mockResolvedValueOnce(ok({ verified: true })).mockResolvedValueOnce(ok(paid));

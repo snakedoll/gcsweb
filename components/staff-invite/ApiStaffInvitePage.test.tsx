@@ -5,7 +5,7 @@ import Page from '@/app/sales-management/v2/staff/join/[inviteCode]/page';
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 
-const invitePath = '/api/v2/qrshop/staff/invite/testcode';
+const invitePath = '/api/v2/seller/staff/invite/testcode';
 const store = { name: '테스트 상점', imageUrl: null, storeSlug: 'shop123' };
 const success = (data: unknown) => Response.json({ status: 'success', data });
 

@@ -43,7 +43,8 @@ export function createQrshopApiService(storeSlug: string): QrshopService {
   const validateStore = () => {
     if (!/^[a-z0-9]{4,}$/.test(storeSlug)) throw new Error('유효하지 않은 상점 아이디입니다.');
   };
-  const orderUrl = (orderId: string) => `/api/v2/qrshop/orders/${encodeURIComponent(orderId)}`;
+  const storeUrl = `/api/v2/qrshop/stores/${encodeURIComponent(storeSlug)}`;
+  const orderUrl = (orderId: string) => `${storeUrl}/orders/${encodeURIComponent(orderId)}`;
   const getOrder = async (orderId: string): Promise<QrshopOrderResult> => {
     validateStore();
     const { guestToken } = readPaymentSession(orderId, storeSlug);
@@ -80,7 +81,7 @@ export function createQrshopApiService(storeSlug: string): QrshopService {
     dataSource: 'api',
     async getCatalog(): Promise<QrshopCatalogResult> {
       validateStore();
-      const response = await fetch(`/api/v2/qrshop?storeSlug=${encodeURIComponent(storeSlug)}`, { cache: 'no-store' });
+      const response = await fetch(storeUrl, { cache: 'no-store' });
       const data = await readResponse<CatalogResponse>(response, '상품을 불러오지 못했습니다. 다시 시도해주세요.').catch((error: unknown) => {
         if (error instanceof QrshopApiError && error.status === 404 && error.code === 'NOT_FOUND') throw new QrshopStoreNotFoundError();
         throw error;
@@ -115,7 +116,7 @@ export function createQrshopApiService(storeSlug: string): QrshopService {
       validateStore();
       if (draft.termsAgreed !== true || !draft.lines.length) throw new Error('상품 선택과 약관 동의를 확인해주세요.');
       checkPaymentStorage();
-      const data = await readResponse<CreatedOrder>(await fetch(`/api/v2/qrshop/orders?storeSlug=${encodeURIComponent(storeSlug)}`, {
+      const data = await readResponse<CreatedOrder>(await fetch(`${storeUrl}/orders`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ termsAgreed: true, items: draft.lines.map(line => ({
           productId: line.sourceProductId ?? line.productId, optionId: line.optionId ?? null, quantity: line.quantity,

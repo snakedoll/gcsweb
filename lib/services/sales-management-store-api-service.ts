@@ -3,7 +3,7 @@ export { StoreApiError } from './sales-management-api-client';
 import type { SalesManagementV2Service } from './sales-management-service';
 import type { SalesProduct, SalesStore } from '@/types/sales-management';
 
-// Contract: upstream/main c4ba954, app/api/v2/qrshop/{stores,summary,products,categories} and app/api/v1/images.
+// Contract: app/api/v2/seller/{store,home,products,categories} and app/api/v1/images.
 type StoreResponse = { storeId: string; name: string; storeSlug: string; storeUrl: string; hasSalesHistory?: boolean };
 type CategoryResponse = { id: string; name: string };
 type ProductResponse = {
@@ -30,7 +30,7 @@ export function createStoreApiService(): SalesManagementV2Service {
     hasSalesHistory: data.hasSalesHistory ?? currentStore?.hasSalesHistory ?? false,
   });
   async function getStore() {
-    const data = await request<StoreResponse | null>('/stores/me');
+    const data = await request<StoreResponse | null>('/store');
     currentStore = data ? mapStore(data) : null;
     return currentStore;
   }
@@ -50,13 +50,13 @@ export function createStoreApiService(): SalesManagementV2Service {
     })) : [],
   });
   async function getSellerSummary() {
-    const [summary, store] = await Promise.all([request<SummaryResponse>('/summary'), getStore()]);
+    const [summary, store] = await Promise.all([request<SummaryResponse>('/home'), getStore()]);
     const recent = summary.store && store
       ? await request<ProductListResponse>('/products?page=1&pageSize=6') : null;
     return {
       store: summary.store ? store : null,
       productCount: summary.productCount, todayRevenue: summary.todayRevenue, todaySalesCount: summary.todayOrderCount,
-      // These counts have no summary contract and are not displayed.
+      // These counts have no home contract and are not displayed.
       orderCount: 0, lowStockCount: 0,
       recentProducts: recent && store ? recent.products.map(product => mapProduct(product, store.id)) : [],
     };
@@ -66,12 +66,12 @@ export function createStoreApiService(): SalesManagementV2Service {
     getStore,
     async checkStoreIdentifier(identifier) {
       if (identifier === currentStore?.storeIdentifier) return true;
-      const data = await request<{ available: boolean }>(`/stores/check-id?storeSlug=${encodeURIComponent(identifier)}`);
+      const data = await request<{ available: boolean }>(`/store/check-id?storeSlug=${encodeURIComponent(identifier)}`);
       return data.available;
     },
     async saveStore(input) {
       const previous = currentStore === undefined ? await getStore() : currentStore;
-      const data = await request<StoreResponse>(previous ? `/stores/${encodeURIComponent(previous.id)}` : '/stores', {
+      const data = await request<StoreResponse>('/store', {
         method: previous ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: input.name.trim(), storeSlug: input.storeIdentifier }),
       });
@@ -79,13 +79,13 @@ export function createStoreApiService(): SalesManagementV2Service {
       return currentStore;
     },
     async deleteStore() {
-      const store = await requireStore();
-      await request(`/stores/${encodeURIComponent(store.id)}`, { method: 'DELETE' });
+      await requireStore();
+      await request('/store', { method: 'DELETE' });
       currentStore = null;
     },
     async getVisitorOrderQr() {
-      const store = await requireStore();
-      const data = await request<{ storeUrl: string; svg: string }>(`/stores/${encodeURIComponent(store.id)}/qrcode`);
+      await requireStore();
+      const data = await request<{ storeUrl: string; svg: string }>('/store/qrcode');
       return { imageUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(data.svg)}`, visitorOrderUrl: data.storeUrl };
     },
     getSellerSummary,
