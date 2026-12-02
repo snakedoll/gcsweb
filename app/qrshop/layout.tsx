@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'QR Shop | GCS',
+  title: 'QRshop | GCS',
   description: 'QR 전용 간편 주문',
   robots: { index: false, follow: false },
 };

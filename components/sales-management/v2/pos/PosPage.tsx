@@ -30,7 +30,8 @@ function StepIcon({ plus = false }: { plus?: boolean }) {
 
 export default function PosPage({ service: providedService, accountId }: { service?: PosService; accountId?: string }) {
   const service = usePosService(providedService);
-  const storeSlug = usePosSession()?.storeSlug;
+  const session = usePosSession();
+  const storeSlug = session?.storeSlug;
   const [products, setProducts] = useState<SalesProduct[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [category, setCategory] = useState<string | null>(null);
@@ -200,7 +201,7 @@ export default function PosPage({ service: providedService, accountId }: { servi
             try { setProducts(await service.getCatalog()); } catch { setLoadError(true); }
           }}>다시 불러오기</Button>
         </div> : !products ? <p role="status" className={styles.empty}>상품을 불러오는 중입니다.</p>
-          : !products.length ? <div className={styles.empty}><p>노출 중인 상품이 없습니다.</p><Link href={sellerRoutes.products}>상품 관리로 이동</Link></div>
+          : !products.length ? <div className={styles.empty}><p>노출 중인 상품이 없습니다.</p>{session?.role !== 'STAFF' && <Link href={sellerRoutes.products}>상품 관리로 이동</Link>}</div>
             : <ul className={styles.grid} aria-label="POS 상품 목록">
               {products.filter(product => category === null || product.category === category).map(product => {
                 const optionStock = product.options.reduce((sum, option) => sum + Math.max(0, option.stock), 0);
