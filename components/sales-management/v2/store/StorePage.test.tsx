@@ -191,8 +191,7 @@ describe('상점 API 오류와 Mock QR 경계', () => {
 
 
 describe('API 선택과 폼 계약', () => {
-  it('환경의 api 선택은 실제 endpoint를 요청하고 실패를 Mock으로 대체하지 않는다', async () => {
-    vi.stubEnv('NEXT_PUBLIC_SALES_MANAGEMENT_DATA_SOURCE', 'api');
+  it('기본 서비스는 실제 endpoint를 요청하고 실패를 성공으로 대체하지 않는다', async () => {
     const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ status: 'error', code: 'UNAUTHORIZED' }), { status: 401 }));
     vi.stubGlobal('fetch', fetcher);
     render(<SalesManagementV2Provider><StorePage /></SalesManagementV2Provider>);
