@@ -308,7 +308,7 @@ describe('상품 관리 v2 화면', () => {
 });
 
 it('API 이미지 업로드는 서버 URL을 보존하고 실패 시 이전 이미지를 유지한다', async () => {
-  const service = { ...createMockLandingV2Service('store-only'), dataSource: 'api' as const };
+  const service = createMockLandingV2Service('store-only');
   const upload = vi.spyOn(service, 'uploadProductImage').mockResolvedValueOnce('/api/v1/images/uploaded');
   render(<SalesManagementV2Provider service={service}><ProductsPage form /></SalesManagementV2Provider>);
   const image = await screen.findByLabelText('상품 이미지 선택');

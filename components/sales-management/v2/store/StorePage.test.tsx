@@ -200,8 +200,7 @@ describe('API 선택과 폼 계약', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
   it('API 이름 길이와 중복확인 이후 409 충돌을 반영한다', async () => {
-    const service = createMockLandingV2Service('empty');
-    const apiService = { ...service, dataSource: 'api' as const };
+    const apiService = createMockLandingV2Service('empty');
     vi.spyOn(apiService, 'checkStoreIdentifier').mockResolvedValue(true);
     const save = vi.spyOn(apiService, 'saveStore').mockRejectedValue(new StoreApiError('STORE_SLUG_TAKEN', '이미 사용 중인 상점 아이디입니다. 다시 확인해주세요.', 409));
     render(<SalesManagementV2Provider service={apiService}><StorePage /></SalesManagementV2Provider>);

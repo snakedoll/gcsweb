@@ -223,7 +223,7 @@ describe('판매관리 랜딩 v2', () => {
 
 
 it('API 랜딩에서 POS와 주문 관리가 열리고 상품 분석은 준비 상태로 표시한다', async () => {
-  const service = { ...createMockLandingV2Service(), dataSource: 'api' as const };
+  const service = createMockLandingV2Service();
   await ready(service);
   expect(screen.getByText('36개')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: '상품 관리' })).toHaveAttribute('href', '/seller/products');

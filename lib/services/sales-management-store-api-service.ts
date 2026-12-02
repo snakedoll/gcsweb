@@ -62,7 +62,6 @@ export function createStoreApiService(): SalesManagementV2Service {
     };
   }
   return {
-    dataSource: 'api',
     getStore,
     async checkStoreIdentifier(identifier) {
       if (identifier === currentStore?.storeIdentifier) return true;

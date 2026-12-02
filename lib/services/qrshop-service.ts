@@ -23,7 +23,6 @@ export class QrshopStoreNotFoundError extends Error {
 }
 
 export interface QrshopService {
-  dataSource?: 'mock' | 'api';
   getCatalog(options?: { refresh?: boolean }): Promise<QrshopCatalogResult>;
   createOrder(order: QrshopOrderDraft): Promise<QrshopOrderResult>;
   getOrder(orderId: string): Promise<QrshopOrderResult>;

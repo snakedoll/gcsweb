@@ -29,7 +29,6 @@ export interface OrdersResult {
   today?: string;
 }
 export interface OrdersService {
-  readonly dataSource?: 'api';
   listOrders(query: OrdersQuery): Promise<OrdersResult>;
   refundOrder(orderId: string, restoreStock: boolean): Promise<SalesOrder>;
 }

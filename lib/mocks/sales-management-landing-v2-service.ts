@@ -67,7 +67,6 @@ export function createMockLandingV2Service(
   const validIdentifier = (value: string) => /^[a-z0-9]{4,20}$/.test(value);
 
   return {
-    dataSource: 'mock',
     async getStore() { return store ? { ...store } : null; },
     async checkStoreIdentifier(identifier) {
       return validIdentifier(identifier) && (identifier === store?.storeIdentifier || !unavailableIdentifiers.has(identifier));

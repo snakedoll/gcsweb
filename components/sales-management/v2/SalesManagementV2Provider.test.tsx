@@ -20,10 +20,10 @@ it.each(['/seller/pos', '/seller/pos/exposure', '/seller/pos/exposure/add', '/se
     vi.stubGlobal('fetch', fetcher);
     function Probe() {
       const session = usePosSession();
-      return <p>{session?.role}/{session?.storeSlug}/{session?.service.dataSource}/{session?.ordersService?.dataSource}</p>;
+      return <p>{session?.role}/{session?.storeSlug}/{session?.ordersService ? '주문조회 연결' : '주문조회 없음'}</p>;
     }
     render(<SalesManagementV2Provider service={createStoreApiService()}><Probe /></SalesManagementV2Provider>);
-    await waitFor(() => expect(screen.getByText('STAFF/staffshop/api/api')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('STAFF/staffshop/주문조회 연결')).toBeInTheDocument());
     expect(fetcher).toHaveBeenCalledWith('/api/v2/seller/staff/me?storeSlug=staffshop', expect.anything());
   }
 );
