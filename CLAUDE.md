@@ -134,7 +134,7 @@ Next.js 14 App Router 풀스택. 프론트와 백엔드가 한 저장소에 있�
 - **백엔드**: `app/api/**/route.ts` + `lib/` + `prisma/schema.prisma`(PostgreSQL). 별도 서비스 계층 없이 **라우트 핸들러가 Prisma를 직접 호출**하고 도메인 헬퍼만 `lib/`로 뺀다(`lib/qrshop/*`, `lib/payment/*`, `lib/variant-signature.ts` 등).
 - **API 경로 세대**: `app/api/v1/<도메인>/...`(auth, mypage, shop, qrshop, fund, payment, archive, admin 등), v1 밖의 `app/api/{admin,user,auth/[...nextauth]}`, 신규 `app/api/v2/...`(현재 `seller/*`, `qrshop/*`, `admin/members`).
 - **응답 형식**: `lib/api-response.ts`의 `apiSuccess` / `apiError` / `apiErrors.*` → `{ status: 'success'|'error', code?, message, data }`. 새 코드는 반드시 이것을 쓴다. 성공은 200, 409만 도메인 에러 코드, 한글 메시지는 짧은 명사구("유효하지 않은 상점 아이디").
-- **인증/권한**: NextAuth(JWT 세션, `lib/auth.ts`). `middleware.ts`는 `/admin/*`·`/seller/*` **페이지**만 로그인을 검사하고 API는 보호하지 않는다. 판매자 화면에 없는 주소는 판매자 홈으로, QR샵에 없는 주소는 메인으로 보낸다(`[...rest]` 경로). 옛 주소(`/QRshop/*`, `/sales-management/*`) 이동은 없다. 어드민 API는 라우트 안에서 `requireAdmin()`(`lib/admin-auth.ts`, `User.memberType === 2`)을 호출한다. `memberType`: 0 일반 / 1 전공 / 2 관리자.
+- **인증/권한**: NextAuth(JWT 세션, `lib/auth.ts`). `middleware.ts`는 `/admin/*`·`/seller/*` **페이지**만 로그인을 검사하고 API는 보호하지 않는다. 사이트에 없는 화면 주소는 메인으로(`app/[...rest]`), 판매자 화면에 없는 주소는 판매자 홈으로(`app/seller/[...rest]`) 보낸다. 없는 API 주소는 404. 옛 주소(`/QRshop/*`, `/sales-management/*`)도 없는 주소로 처리한다. 어드민 API는 라우트 안에서 `requireAdmin()`(`lib/admin-auth.ts`, `User.memberType === 2`)을 호출한다. `memberType`: 0 일반 / 1 전공 / 2 관리자.
 - **입력 검증**: Zod. 공용 스키마는 `lib/validations/`, 라우트 전용은 라우트 파일 안.
 - **DB 접근**: `lib/db.ts`의 `prisma` 싱글턴만 사용(`lib/db.ts` 수정 금지, `lib/auth.ts`는 주의).
 
