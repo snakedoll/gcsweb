@@ -283,10 +283,10 @@ describe('QRshop 실제 결제 경로', () => {
     expect(readCatalogOrder('shop1234')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '처음으로' }));
     result.unmount();
-    navigation.query = '?storeSlug=shop1234&orderNo=999';
+    navigation.query = '?orderNo=999';
     vi.useFakeTimers();
     let view!: ReturnType<typeof render>;
-    await act(async () => { view = render(<StrictMode><QrshopOrderClient /></StrictMode>); });
+    await act(async () => { view = render(<StrictMode><QrshopOrderClient storeSlug="shop1234" /></StrictMode>); });
     expect(screen.getByRole('status')).toHaveTextContent('주문번호 23');
     expect(screen.queryByText('주문번호 999')).not.toBeInTheDocument();
     const banner = screen.getByRole('button', { name: '주문번호 23 결과 보기' });
@@ -299,7 +299,7 @@ describe('QRshop 실제 결제 경로', () => {
     await act(async () => { vi.advanceTimersByTime(60000); });
     expect(banner).toBeVisible();
     view.unmount();
-    await act(async () => { view = render(<QrshopOrderClient />); });
+    await act(async () => { view = render(<QrshopOrderClient storeSlug="shop1234" />); });
     expect(screen.getByRole('button', { name: '주문번호 23 결과 보기' })).toBeVisible();
     view.unmount();
 
@@ -308,17 +308,16 @@ describe('QRshop 실제 결제 경로', () => {
       fireEvent.click(screen.getByRole('button', { name: '처음으로' }));
       view.unmount();
     }
-    navigation.query = '?storeSlug=shop1234';
-    await act(async () => { view = render(<QrshopOrderClient />); });
+    await act(async () => { view = render(<QrshopOrderClient storeSlug="shop1234" />); });
     expect(screen.getByRole('button', { name: '주문번호 24 결과 보기' })).toBeVisible();
     expect(screen.queryByText('주문번호 23')).not.toBeInTheDocument();
     expect(JSON.stringify(navigation.push.mock.calls)).not.toContain(session.guestToken);
   });
 
   it('URL의 주문번호만으로 토스트를 만들거나 주문을 재조회하지 않는다', async () => {
-    navigation.query = '?storeSlug=shop1234&orderId=order1&orderCode=999&success=true';
+    navigation.query = '?orderId=order1&orderCode=999&success=true';
     const fetcher = vi.fn().mockResolvedValue(ok(catalog)); vi.stubGlobal('fetch', fetcher);
-    render(<QrshopOrderClient />);
+    render(<QrshopOrderClient storeSlug="shop1234" />);
     await screen.findByRole('heading', { name: '상점' });
     expect(screen.queryByText(/주문번호/)).not.toBeInTheDocument();
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -326,20 +325,18 @@ describe('QRshop 실제 결제 경로', () => {
 
   it.each(['PENDING', 'CANCELED'])('복귀 후 서버가 %s이면 주문번호를 표시하지 않는다', async paymentStatus => {
     rememberCatalogOrder('shop1234', { orderId: 'order1', orderedAt: paid.orderedAt });
-    navigation.query = '?storeSlug=shop1234';
     const fetcher = vi.fn().mockResolvedValueOnce(ok(catalog)).mockResolvedValueOnce(ok({ ...paid, paymentStatus,
       failureCode: paymentStatus === 'PENDING' ? 'PAYMENT_NOT_COMPLETED' : 'PAYMENT_CANCELED' }));
     vi.stubGlobal('fetch', fetcher);
-    render(<QrshopOrderClient />);
+    render(<QrshopOrderClient storeSlug="shop1234" />);
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
     expect(screen.queryByText(/주문번호/)).not.toBeInTheDocument();
   });
 
   it('다른 상점의 복귀 마커를 사용하지 않는다', async () => {
     rememberCatalogOrder('shop1234', { orderId: 'order1', orderedAt: paid.orderedAt });
-    navigation.query = '?storeSlug=next1234';
     const fetcher = vi.fn().mockResolvedValue(ok(catalog)); vi.stubGlobal('fetch', fetcher);
-    render(<QrshopOrderClient />);
+    render(<QrshopOrderClient storeSlug="next1234" />);
     await screen.findByRole('heading', { name: '상점' });
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/주문번호/)).not.toBeInTheDocument();
@@ -348,15 +345,14 @@ describe('QRshop 실제 결제 경로', () => {
 
   it('기존 세션의 주문 조회가 실패하면 다음 방문에 다시 확인한다', async () => {
     sessionStorage.setItem('gcs:qrshop:return:shop1234', 'order1');
-    navigation.query = '?storeSlug=shop1234';
     const fetcher = vi.fn().mockResolvedValueOnce(ok(catalog)).mockRejectedValueOnce(new Error('통신 오류'))
       .mockResolvedValueOnce(ok(catalog)).mockResolvedValueOnce(ok(paid));
     vi.stubGlobal('fetch', fetcher);
-    const view = render(<QrshopOrderClient />);
+    const view = render(<QrshopOrderClient storeSlug="shop1234" />);
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
     expect(screen.queryByText(/주문번호/)).not.toBeInTheDocument();
     view.unmount();
-    render(<QrshopOrderClient />);
+    render(<QrshopOrderClient storeSlug="shop1234" />);
     expect(await screen.findByRole('button', { name: '주문번호 23 결과 보기' })).toBeVisible();
   });
 
@@ -371,14 +367,13 @@ describe('QRshop 실제 결제 경로', () => {
   });
 
   it('주문 생성 품절409는 동의를 해제하고 중복 주문과 결제 이동을 막는다', async () => {
-    navigation.query = '?storeSlug=shop1234';
     const catalog = { store: { storeId: 's1', storeSlug: 'shop1234', name: '상점' }, categories: [],
       products: [{ productId: 'p1', name: '상품', price: 3100, categoryId: null, imageUrl: null, hasOption: false, soldOut: false, stock: 2, options: [] }] };
     let finish!: (value: unknown) => void;
     const fetcher = vi.fn().mockResolvedValueOnce(ok(catalog)).mockResolvedValueOnce(ok(catalog))
       .mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
     vi.stubGlobal('fetch', fetcher);
-    render(<QrshopOrderClient />);
+    render(<QrshopOrderClient storeSlug="shop1234" />);
     fireEvent.click(await screen.findByRole('button', { name: '상품 담기' }));
     fireEvent.click(screen.getByRole('checkbox'));
     const button = screen.getByRole('button', { name: '결제하기' }); fireEvent.click(button); fireEvent.click(button);
