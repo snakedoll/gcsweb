@@ -1,6 +1,6 @@
 import { ORDERS_PAGE_SIZE, orderItemsText, seoulOrderDate, type OrdersService, type SalesOrder } from '@/lib/services/orders-service';
 
-export const MOCK_STORE_OPENED_AT = '2025-03-12T00:00:00+09:00';
+const MOCK_STORE_OPENED_ON = '2025-03-12';
 
 // Independent examples: these are never derived from live orders or Mock POS sales.
 export function createMockOrdersService(seed?: SalesOrder[]): OrdersService {
@@ -22,7 +22,6 @@ export function createMockOrdersService(seed?: SalesOrder[]): OrdersService {
       paymentMethod: index % 2 === 0 ? 'card' : 'online',
       paymentAmount: 3000,
       refundStatus: index === 94 || index % 4 === 0 ? 'refunded' : 'none',
-      ...(index === 94 && { refundReason: 'sold-out' }),
     })),
   ]);
   return {
@@ -44,7 +43,7 @@ export function createMockOrdersService(seed?: SalesOrder[]): OrdersService {
         .sort((a, b) => Date.parse(b.orderedAt) - Date.parse(a.orderedAt) || b.orderNo.localeCompare(a.orderNo));
       const total = filtered.length;
       const page = Math.min(Math.max(1, Math.floor(query.page) || 1), Math.max(1, Math.ceil(total / ORDERS_PAGE_SIZE)));
-      return structuredClone({ orders: filtered.slice((page - 1) * ORDERS_PAGE_SIZE, page * ORDERS_PAGE_SIZE), total, page });
+      return structuredClone({ orders: filtered.slice((page - 1) * ORDERS_PAGE_SIZE, page * ORDERS_PAGE_SIZE), total, page, openedOn: MOCK_STORE_OPENED_ON, today });
     },
   };
 }

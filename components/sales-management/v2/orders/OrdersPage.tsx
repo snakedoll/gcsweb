@@ -2,7 +2,6 @@
 
 import Image from 'next/image';
 import { useEffect, useId, useRef, useState } from 'react';
-import { createMockOrdersService, MOCK_STORE_OPENED_AT } from '@/lib/mocks/orders-service';
 import { ORDERS_PAGE_SIZE, orderItemsText, orderPaymentLabels, seoulOrderDate, type OrdersQuery, type OrdersResult, type OrdersService, type SalesOrder } from '@/lib/services/orders-service';
 import { StoreApiError } from '@/lib/services/sales-management-api-client';
 import { formatWon } from '@/lib/utils';
@@ -58,18 +57,16 @@ function OrderItemsCell({ order }: { order: SalesOrder }) {
   </td>;
 }
 
-export default function OrdersPage({ service: providedService, storeOpenedAt = MOCK_STORE_OPENED_AT }: {
-  service?: OrdersService;
-  storeOpenedAt?: string;
-}) {
+export default function OrdersPage({ service: providedService }: { service?: OrdersService }) {
   const operationalService = usePosSession()?.ordersService;
-  const [service] = useState(() => providedService ?? operationalService ?? createMockOrdersService());
-  const apiMode = service.dataSource === 'api';
+  const [service] = useState(() => {
+    const resolved = providedService ?? operationalService;
+    if (!resolved) throw new Error('주문 조회 서비스가 필요합니다.');
+    return resolved;
+  });
   const [bounds, setBounds] = useState<{ openedOn?: string; today?: string }>({});
   const today = bounds.today ?? seoulOrderDate();
-  const openingDate = new Date(storeOpenedAt);
-  const mockEarliest = Number.isFinite(openingDate.getTime()) ? seoulOrderDate(openingDate) : today;
-  const minDate = apiMode ? bounds.openedOn ?? today : (mockEarliest > today ? today : mockEarliest);
+  const minDate = bounds.openedOn ?? today;
   const [refundMessage, setRefundMessage] = useState('');
   const [query, setQuery] = useState<OrdersQuery>(() => ({ date: today, channel: 'all', search: '', page: 1 }));
   const [result, setResult] = useState<OrdersResult | null>(null);
@@ -142,7 +139,7 @@ export default function OrdersPage({ service: providedService, storeOpenedAt = M
   const firstPage = Math.max(1, Math.min((result?.page ?? 1) - 1, pages - 3));
   const visiblePages = Array.from({ length: Math.min(pages, 4) }, (_, index) => firstPage + index);
 
-  return <div className={styles.page} data-api={apiMode}>
+  return <div className={styles.page}>
     <PosHeader page="orders" initialHelp={false} />
     <main className={styles.body}>
       <div className={styles.dateRow}>
@@ -165,13 +162,13 @@ export default function OrdersPage({ service: providedService, storeOpenedAt = M
           : error ? <div role="alert" className={styles.empty}><p>주문을 불러오지 못했어요.</p><button type="button" onClick={() => setRetry(current => current + 1)}>다시 불러오기</button></div>
             : result && !result.orders.length ? <p className={styles.empty}>{query.search.trim() ? '검색 결과가 없습니다.' : '주문 목록이 없습니다'}</p>
               : result && <div className={styles.tableScroll}><table className={styles.table}>
-                <caption className="sr-only">{dateTitle(query.date)} {apiMode ? '주문 목록' : 'Mock 주문 목록'}</caption>
+                <caption className="sr-only">{dateTitle(query.date)} 주문 목록</caption>
                 <colgroup><col className={styles.timeColumn} /><col className={styles.numberColumn} /><col /><col className={styles.methodColumn} /><col className={styles.amountColumn} /><col className={styles.refundColumn} /></colgroup>
                 <thead><tr>{['주문시각', '주문번호', '상품명/옵션', '결제수단', '결제금액', '환불'].map(title => <th scope="col" key={title}>{title}</th>)}</tr></thead>
                 <tbody>{result.orders.map(order => <tr key={order.id} id={`order-${order.id}`} tabIndex={-1}>
                   <td><time dateTime={order.orderedAt}>{time(order.orderedAt)}</time></td><td className={styles.orderNo}>{order.orderNo}</td>
                   <OrderItemsCell order={order} /><td className={styles.bold}>{orderPaymentLabels[order.paymentMethod]}</td><td className={styles.bold}>{formatWon(order.paymentAmount)}</td>
-                  <td>{order.refundStatus === 'none' ? <button type="button" aria-describedby="refund-note" className={styles.refund} onClick={() => { setRefundedOrder(null); setRefundMessage(''); setRefundOrder(order); }}>환불신청</button> : <span className={styles.refundState}>{!apiMode && order.refundReason === 'sold-out' ? '품절 환불' : order.refundStatus === 'pending' ? '환불 대기' : '환불 완료'}</span>}</td>
+                  <td>{order.refundStatus === 'none' ? <button type="button" aria-describedby="refund-note" className={styles.refund} onClick={() => { setRefundedOrder(null); setRefundMessage(''); setRefundOrder(order); }}>환불신청</button> : <span className={styles.refundState}>{order.refundStatus === 'pending' ? '환불 대기' : '환불 완료'}</span>}</td>
                 </tr>)}</tbody>
               </table></div>}
       </section>
@@ -186,19 +183,18 @@ export default function OrdersPage({ service: providedService, storeOpenedAt = M
           <Image src={`${assets}/page-next.svg`} alt="" width={24} height={24} />
         </button>
       </nav>}
-      <div className={styles.notes}>{apiMode
-        ? <p id="refund-note">온라인 주문은 결제 취소를 요청합니다. 현장 결제는 사용한 결제수단에서 별도로 환불해주세요.</p>
-        : <><p>Mock 예시 · 실제 주문 및 POS 판매 내역과 연결되지 않습니다.</p><p id="refund-note">환불 상태와 재고 선택만 기록하는 예시입니다. 실제 결제 취소·환불 및 상품 재고 변경은 실행되지 않습니다.</p></>}
+      <div className={styles.notes}>
+        <p id="refund-note">온라인 주문은 결제 취소를 요청합니다. 현장 결제는 사용한 결제수단에서 별도로 환불해주세요.</p>
         {refundMessage && <p role="status">{refundMessage}</p>}
         {refundedOrder && refundedOrder.paymentMethod !== 'online' && <p>{manualRefundHelp[refundedOrder.paymentMethod]}</p>}
       </div>
     </main>
     {refundedOrder && showRefundNotice && <div role="status" className={styles.refundToast}>
       <span className={styles.refundInfo}><Image src={`${assets}/refund-info.svg`} alt="" width={21.5} height={21.5} /></span>
-      <p>{!apiMode && <span className="sr-only">Mock 예시 · </span>}{refundedOrder.paymentMethod === 'online' ? '환불 처리되었습니다' : '결제수단에 맞는 방법으로 별도 환불을 진행해주세요'} ({refundedOrder.refundRestoreStock
+      <p>{refundedOrder.paymentMethod === 'online' ? '환불 처리되었습니다' : '결제수단에 맞는 방법으로 별도 환불을 진행해주세요'} ({refundedOrder.refundRestoreStock
         ? refundedOrder.stockNotRestored ? `재고에 추가하지 못한 항목 ${refundedOrder.stockNotRestored}개` : '재고 복원 완료'
         : '재고 유지'})</p>
     </div>}
-    {refundOrder && <RefundDialog apiMode={apiMode} orderNo={refundOrder.orderNo} onRefund={refund} onDismiss={() => setRefundOrder(null)} />}
+    {refundOrder && <RefundDialog orderNo={refundOrder.orderNo} onRefund={refund} onDismiss={() => setRefundOrder(null)} />}
   </div>;
 }

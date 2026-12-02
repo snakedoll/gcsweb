@@ -27,7 +27,6 @@ export interface PosExposureGroup {
 export type PosExposure = PosExposureGroup[];
 
 export interface PosService {
-  readonly dataSource?: 'api';
   getStoreOpen?(): Promise<boolean>;
   setStoreOpen?(isOpen: boolean): Promise<boolean>;
   getCatalog(): Promise<SalesProduct[]>;

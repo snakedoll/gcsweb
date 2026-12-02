@@ -4,7 +4,6 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Button from '@/components/ui/button/Button';
-import { readMockStaffInviteRequest, requestMockStaffInvite, subscribeToMockStaffInvite } from '@/lib/mocks/pos-staff-invite-service';
 import { createPosStaffInviteApiService } from '@/lib/services/pos-staff-api-service';
 import type { PosStaffInvite, PosStaffInviteStatus } from '@/lib/services/pos-staff-service';
 import { StoreApiError, withOperationalStore } from '@/lib/services/sales-management-api-client';
@@ -23,59 +22,6 @@ function useSentNotice() {
     return () => window.clearTimeout(timer);
   }, [sent]);
   return [sent, setSent] as const;
-}
-
-export default function StaffInvitePage({ valid, storeName, previewFailure = false }: {
-  valid: boolean;
-  storeName: string;
-  previewFailure?: boolean;
-}) {
-  const router = useRouter();
-  const [request, setRequest] = useState<ReturnType<typeof readMockStaffInviteRequest>>(null);
-  const [ready, setReady] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState(false);
-  const [sent, setSent] = useSentNotice();
-  const submitting = useRef(false);
-  const failNext = useRef(previewFailure);
-  const redirecting = useRef(false);
-
-  useEffect(() => {
-    if (!valid) return;
-    const sync = () => setRequest(readMockStaffInviteRequest());
-    const unsubscribe = subscribeToMockStaffInvite(sync);
-    sync();
-    setReady(true);
-    return unsubscribe;
-  }, [valid]);
-
-  const approved = valid && request?.status === 'approved';
-  useEffect(() => {
-    if (!approved || redirecting.current) return;
-    redirecting.current = true;
-    router.replace(posPath);
-  }, [approved, router]);
-
-  async function submit() {
-    if (!ready || submitting.current) return;
-    submitting.current = true;
-    setSending(true);
-    setError(false);
-    const simulateFailure = failNext.current;
-    failNext.current = false;
-    try {
-      await requestMockStaffInvite(simulateFailure);
-      setSent(true);
-    } catch {
-      setError(true);
-    } finally {
-      submitting.current = false;
-      setSending(false);
-    }
-  }
-
-  return <StaffInviteView valid={valid} status={request?.status ?? 'none'} shopName={storeName} mock
-    ready={ready} sending={sending} sent={sent} error={error} submit={submit} />;
 }
 
 type InviteState = { type: 'loading' | 'invalid' | 'error' } | { type: 'invite'; invite: PosStaffInvite };
@@ -182,7 +128,7 @@ export function ApiStaffInvitePage({ inviteCode }: { inviteCode: string }) {
     ready={invite !== null} sending={sending} sent={sent} error={submitError} submit={submit} />;
 }
 
-function StaffInviteView({ valid, status, shopName, ready, sending, sent, error, submit, mock = false }: {
+function StaffInviteView({ valid, status, shopName, ready, sending, sent, error, submit }: {
   valid: boolean;
   status: PosStaffInviteStatus;
   shopName: string;
@@ -191,7 +137,6 @@ function StaffInviteView({ valid, status, shopName, ready, sending, sent, error,
   sent: boolean;
   error: boolean;
   submit: () => Promise<void>;
-  mock?: boolean;
 }) {
   if (!valid) {
     return <main className={styles.page}>
@@ -242,12 +187,10 @@ function StaffInviteView({ valid, status, shopName, ready, sending, sent, error,
             {approved && <p className="sr-only">현장 운영으로 이동합니다.</p>}
           </div>
           {status === 'rejected' && <p className={styles.rejection} role="status">상점 소유자가 이전 요청을 거절했습니다.</p>}
-          {mock && <p id="staff-invite-mock-note" className={styles.mockNote}>Mock 직원 등록</p>}
         </div>
       </div>
       {canRequest && <div>
-        <Button type="button" color="orange" size="m" className={styles.requestButton} disabled={!ready || sending} status={sending ? 'disabled' : 'default'}
-          aria-describedby={mock ? 'staff-invite-mock-note' : undefined} onClick={() => void submit()}>
+        <Button type="button" color="orange" size="m" className={styles.requestButton} disabled={!ready || sending} status={sending ? 'disabled' : 'default'} onClick={() => void submit()}>
           {sending ? '권한 요청중입니다' : '권한 요청하기'}
         </Button>
         {sending && <span role="status" className="sr-only">권한 요청중입니다</span>}

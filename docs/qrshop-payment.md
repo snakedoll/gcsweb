@@ -1,6 +1,6 @@
 # QRshop v2 결제 프론트
 
-방문객 화면은 `/qrshop/@{storeSlug}`(상품 목록), `/qrshop/@{storeSlug}/orders/{orderId}/payment`(결제창), `/qrshop/@{storeSlug}/orders/{orderId}`(결과)이며 v2 API와 PortOne browser-sdk 0.1.3을 사용한다. 주소는 `lib/routes.ts`의 `qrshopRoutes`로 만든다. 옛 주소(`/QRshop/@slug`, `/QRshop/pay`, `/QRshop/result`)는 새 주소로 영구 이동한다. API 실패를 Mock으로 대체하지 않는다.
+방문객 화면은 `/qrshop/@{storeSlug}`(상품 목록), `/qrshop/@{storeSlug}/orders/{orderId}/payment`(결제창), `/qrshop/@{storeSlug}/orders/{orderId}`(결과)이며 v2 API와 PortOne browser-sdk 0.1.3을 사용한다. 주소는 `lib/routes.ts`의 `qrshopRoutes`로 만든다. 옛 주소(`/QRshop/@slug`, `/QRshop/pay`, `/QRshop/result`)는 새 주소로 영구 이동한다. 화면은 항상 v2 API를 쓰며 `?scenario=` 같은 Mock 진입은 없다.
 
 ## 계약과 흐름
 

@@ -16,7 +16,6 @@ export interface SalesManagementLandingService {
 }
 
 export interface SalesManagementLandingV2Service extends SalesManagementLandingService {
-  readonly dataSource?: 'api' | 'mock';
   getSellerSummary(): Promise<SellerLandingSummary>;
   updateStoreImage(file: File): Promise<SalesStore>;
   deleteProduct(productId: SalesProduct['id']): Promise<SellerLandingSummary>;

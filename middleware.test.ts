@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 import { config, middleware } from './middleware';
@@ -8,7 +8,6 @@ vi.mock('next-auth/jwt', () => ({ getToken: vi.fn() }));
 
 describe('판매관리 인증 경계', () => {
   beforeEach(() => vi.mocked(getToken).mockReset());
-  afterEach(() => vi.unstubAllEnvs());
 
   it('판매자 화면과 옛 주소를 matcher에 포함한다', () => {
     expect(config.matcher).toEqual(expect.arrayContaining(['/seller/:path*', '/sales-management/:path*', '/QRshop/:path*']));
@@ -22,15 +21,7 @@ describe('판매관리 인증 경계', () => {
     expect(location.searchParams.get('callbackUrl')).toBe('/seller/products?state=empty');
   });
 
-  it('Mock 직원 초대 화면에서 세션을 조회하지 않는다', async () => {
-    vi.stubEnv('NEXT_PUBLIC_SALES_MANAGEMENT_DATA_SOURCE', 'mock');
-    const response = await middleware(new NextRequest('http://localhost:3000/seller/staff/invite/demo?preview=error'));
-    expect(response.headers.get('x-middleware-next')).toBe('1');
-    expect(getToken).not.toHaveBeenCalled();
-  });
-
-  it('API 직원 초대 화면에서 비로그인 사용자의 초대 경로를 보존한다', async () => {
-    vi.stubEnv('NEXT_PUBLIC_SALES_MANAGEMENT_DATA_SOURCE', 'api');
+  it('직원 초대 화면에서 비로그인 사용자의 초대 경로를 보존한다', async () => {
     vi.mocked(getToken).mockResolvedValue(null);
     const response = await middleware(new NextRequest('http://localhost:3000/seller/staff/invite/code'));
     const location = new URL(response.headers.get('location')!);

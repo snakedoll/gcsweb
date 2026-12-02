@@ -18,7 +18,6 @@ const shownHelpAccounts = new Set<string>();
 
 export default function PosHeader({ pending = false, initialHelp = true, page = 'pos', accountId }: { pending?: boolean; initialHelp?: boolean; page?: PosHeaderPage; accountId?: string }) {
   const session = usePosSession();
-  const apiMode = session?.service.dataSource === 'api';
   const getStoreOpen = session?.service.getStoreOpen;
   const setStoreOpen = session?.service.setStoreOpen;
   const storeSlug = session?.storeSlug;
@@ -125,7 +124,6 @@ export default function PosHeader({ pending = false, initialHelp = true, page = 
       {showHelp && <div className={styles.help} role="note">
         <Image src={`${assets}/tooltip.svg`} alt="" width={474} height={57.9998} />
         <p>토글을 누르면 QR샵을 오픈할 수 있어요. 오픈시 고객들에게 상품이 노출돼요</p>
-        {!apiMode && <span className="sr-only">현재는 Mock 상태로 실제 QR샵에는 반영되지 않습니다.</span>}
       </div>}
     </header>
   );

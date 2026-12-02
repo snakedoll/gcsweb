@@ -71,7 +71,7 @@ describe('v2 상점 수정·삭제', () => {
     change('상점명', '새 상점'); change('상점 아이디', 'abc');
     expect(screen.getByRole('button', { name: '상점 등록하기' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '중복 확인' }));
-    expect(screen.getByText('영문 소문자와 숫자로 4~20자 입력해주세요.')).toBeInTheDocument();
+    expect(screen.getByText('영문 소문자와 숫자로 4자 이상 입력해주세요.')).toBeInTheDocument();
     change('상점 아이디', 'taken123'); fireEvent.click(screen.getByRole('button', { name: '중복 확인' }));
     expect(await screen.findByText('중복된 아이디입니다.')).toBeInTheDocument();
     change('상점 아이디', 'myshop123'); fireEvent.click(screen.getByRole('button', { name: '중복 확인' }));
@@ -183,7 +183,7 @@ describe('상점 API 오류와 Mock QR 경계', () => {
     await waitFor(() => expect(preview.querySelector('img')).toHaveAttribute('src', expect.stringMatching(/^data:image\/png;base64,/)));
     fireEvent.click(preview);
     fireEvent.load(await screen.findByAltText('방문객 주문 QR 코드'));
-    expect(screen.getByText(/상점 미리보기가 열립니다/)).toBeInTheDocument();
+    expect(screen.getAllByText(/상점 사이트로 바로 진입할 수 있습니다/).length).toBeGreaterThan(0);
     expect(await screen.findByRole('link', { name: '이미지 저장' })).toHaveAttribute('href', expect.stringMatching(/^data:image\/png;base64,/));
     expect(screen.getByRole('button', { name: '인쇄' })).toBeEnabled();
   });
@@ -191,8 +191,7 @@ describe('상점 API 오류와 Mock QR 경계', () => {
 
 
 describe('API 선택과 폼 계약', () => {
-  it('환경의 api 선택은 실제 endpoint를 요청하고 실패를 Mock으로 대체하지 않는다', async () => {
-    vi.stubEnv('NEXT_PUBLIC_SALES_MANAGEMENT_DATA_SOURCE', 'api');
+  it('기본 서비스는 실제 endpoint를 요청하고 실패를 성공으로 대체하지 않는다', async () => {
     const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ status: 'error', code: 'UNAUTHORIZED' }), { status: 401 }));
     vi.stubGlobal('fetch', fetcher);
     render(<SalesManagementV2Provider><StorePage /></SalesManagementV2Provider>);
@@ -201,8 +200,7 @@ describe('API 선택과 폼 계약', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
   it('API 이름 길이와 중복확인 이후 409 충돌을 반영한다', async () => {
-    const service = createMockLandingV2Service('empty');
-    const apiService = { ...service, dataSource: 'api' as const };
+    const apiService = createMockLandingV2Service('empty');
     vi.spyOn(apiService, 'checkStoreIdentifier').mockResolvedValue(true);
     const save = vi.spyOn(apiService, 'saveStore').mockRejectedValue(new StoreApiError('STORE_SLUG_TAKEN', '이미 사용 중인 상점 아이디입니다. 다시 확인해주세요.', 409));
     render(<SalesManagementV2Provider service={apiService}><StorePage /></SalesManagementV2Provider>);

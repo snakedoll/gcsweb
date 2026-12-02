@@ -77,7 +77,6 @@ export function createQrshopMockService(
     total: qrshopQaProducts.length,
   };
   return {
-    dataSource: 'mock',
     async getCatalog(request) {
       if (options.storeNotFound) throw new QrshopStoreNotFoundError();
       const catalog = await resolveMockScenario(

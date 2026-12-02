@@ -79,7 +79,6 @@ export function createQrshopApiService(storeSlug: string): QrshopService {
     return getOrder(orderId);
   };
   return {
-    dataSource: 'api',
     async getCatalog(): Promise<QrshopCatalogResult> {
       validateStore();
       const response = await fetch(storeUrl, { cache: 'no-store' });

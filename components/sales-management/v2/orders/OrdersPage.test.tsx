@@ -2,7 +2,15 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockOrdersService } from '@/lib/mocks/orders-service';
 import { seoulOrderDate, type OrdersResult, type OrdersService, type SalesOrder } from '@/lib/services/orders-service';
-import OrdersPage from './OrdersPage';
+import { createMockPosService } from '@/lib/mocks/pos-service';
+import { createMockPosStaffService } from '@/lib/mocks/pos-staff-service';
+import OrdersPageBase from './OrdersPage';
+import PosProvider from '../pos/PosProvider';
+
+const posService = createMockPosService({ getProducts: async () => ({ items: [], total: 0, newestProductId: null }) });
+function OrdersPage({ service }: { service: OrdersService }) {
+  return <PosProvider service={posService} staffService={createMockPosStaffService()}><OrdersPageBase service={service} /></PosProvider>;
+}
 
 beforeEach(() => {
   Object.defineProperties(HTMLDialogElement.prototype, {
@@ -19,23 +27,23 @@ function order(index: number): SalesOrder {
 }
 
 describe('전체 주문조회', () => {
-  it('6열·Mock/환불 안내와 현재 화면 제목·선택 메뉴를 표시한다', async () => {
-    render(<OrdersPage />);
+  it('6열·환불 안내와 현재 화면 제목·선택 메뉴를 표시한다', async () => {
+    render(<OrdersPage service={createMockOrdersService()} />);
     expect(screen.getByText('주문을 불러오는 중입니다.')).toBeInTheDocument();
     await screen.findByText('총 3건');
     expect(screen.getAllByRole('columnheader').map(cell => cell.textContent)).toEqual(['주문시각', '주문번호', '상품명/옵션', '결제수단', '결제금액', '환불']);
     expect(screen.getByRole('button', { name: '환불신청' })).toBeEnabled();
     expect(screen.getByText('환불 대기')).toBeInTheDocument();
     expect(screen.getByText('환불 완료')).toBeInTheDocument();
-    expect(screen.getByText(/실제 주문 및 POS 판매 내역과 연결되지/)).toBeInTheDocument();
-    expect(screen.getByText(/실제 결제 취소·환불 및 상품 재고 변경은 실행되지/)).toBeInTheDocument();
+    expect(screen.getByText(/온라인 주문은 결제 취소를 요청합니다/)).toBeInTheDocument();
+    expect(screen.queryByText(/Mock/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '전체 주문 조회' }));
     expect(screen.getByRole('link', { name: '전체 주문 조회' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: '현장 포스' })).toHaveAttribute('href', '/seller/pos');
     expect(screen.getByRole('button', { name: '직원 관리' })).toBeEnabled();
   });
   it('환불완료만 조회하고 상품/옵션 검색을 필터와 결합한다', async () => {
-    render(<OrdersPage />);
+    render(<OrdersPage service={createMockOrdersService()} />);
     await screen.findByText('총 3건');
     fireEvent.click(screen.getByRole('button', { name: '환불완료' }));
     await screen.findByText('총 1건');
@@ -53,7 +61,7 @@ describe('전체 주문조회', () => {
   it('이전/다음 날짜·달력 선택을 지원하고 개설일부터 오늘까지만 이동한다', async () => {
     const service = createMockOrdersService();
     const list = vi.spyOn(service, 'listOrders');
-    render(<OrdersPage service={service} storeOpenedAt="2020-01-01T00:00:00+09:00" />);
+    render(<OrdersPage service={service} />);
     await screen.findByText('총 3건');
     expect(screen.getByRole('button', { name: '다음 날짜' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '이전 날짜' }));
@@ -61,23 +69,23 @@ describe('전체 주문조회', () => {
     expect(screen.getByRole('button', { name: '다음 날짜' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: '다음 날짜' }));
     await screen.findByText('총 3건');
-    fireEvent.change(screen.getByLabelText('조회 날짜'), { target: { value: '2020-01-01' } });
+    fireEvent.change(screen.getByLabelText('조회 날짜'), { target: { value: '2025-03-12' } });
     await screen.findByText('주문 목록이 없습니다');
-    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ date: '2020-01-01', page: 1 }));
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ date: '2025-03-12', page: 1 }));
     expect(screen.getByRole('button', { name: '이전 날짜' })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('조회 날짜'), { target: { value: '2019-12-31' } });
+    fireEvent.change(screen.getByLabelText('조회 날짜'), { target: { value: '2025-03-11' } });
     fireEvent.change(screen.getByLabelText('조회 날짜'), { target: { value: '2099-01-01' } });
-    expect(screen.getByLabelText('조회 날짜')).toHaveValue('2020-01-01');
+    expect(screen.getByLabelText('조회 날짜')).toHaveValue('2025-03-12');
   });
-  it('주문번호로 검색하고 긴 상품 셀을 펼치며 품절 환불을 표시한다', async () => {
-    const item = { ...order(123), refundStatus: 'refunded', refundReason: 'sold-out' } as const;
+  it('주문번호로 검색하고 긴 상품 셀을 펼친다', async () => {
+    const item = { ...order(123), refundStatus: 'refunded' } as const;
     Object.defineProperty(HTMLParagraphElement.prototype, 'scrollWidth', { configurable: true, get: () => 600 });
     try {
       render(<OrdersPage service={createMockOrdersService([item, order(456)])} />);
       await screen.findByText('총 2건');
       fireEvent.change(screen.getByRole('searchbox'), { target: { value: '123' } });
       await screen.findByText('총 1건');
-      expect(rows()[0]).toHaveTextContent('품절 환불');
+      expect(rows()[0]).toHaveTextContent('환불 완료');
       const expand = screen.getByRole('button', { name: '주문 123 상품 펼치기' });
       fireEvent.click(expand);
       expect(screen.getByRole('button', { name: '주문 123 상품 접기' })).toHaveAttribute('aria-expanded', 'true');
@@ -164,7 +172,7 @@ describe('Mock 환불', () => {
     if (restore) fireEvent.click(screen.getByRole('checkbox', { name: restoreStockLabel }));
     fireEvent.click(screen.getByRole('button', { name: '확인' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(screen.getByRole('status')).toHaveTextContent(`Mock 예시 · ${message}`);
+    expect(screen.getByRole('status')).toHaveTextContent(message);
     expect(screen.queryByRole('button', { name: '환불신청' })).not.toBeInTheDocument();
     expect(screen.getAllByText('환불 완료')).toHaveLength(2);
     expect(screen.getByText('환불 대기')).toBeInTheDocument();
@@ -193,7 +201,7 @@ describe('Mock 환불', () => {
     fireEvent(dialog, new Event('cancel', { cancelable: true }));
     fireEvent.click(dialog);
     expect(screen.getByRole('dialog')).toBe(dialog);
-    expect(within(dialog).getByRole('status')).toHaveTextContent('Mock 환불 처리 중입니다.');
+    expect(within(dialog).getByRole('status')).toHaveTextContent('환불 처리 중입니다.');
     within(dialog).getAllByRole('button').forEach(button => expect(button).toBeDisabled());
     expect(refund).toHaveBeenCalledExactlyOnceWith('order-1', false);
     await act(async () => finish({ ...order(1), refundStatus: 'refunded', refundRestoreStock: false }));
@@ -216,7 +224,7 @@ describe('Mock 환불', () => {
     fireEvent.click(screen.getByRole('button', { name: '확인' }));
     await screen.findByRole('alert');
     expect(rows().map(row => row.textContent)).toEqual(originalRows);
-    expect(screen.queryByText(/Mock 예시 · 환불 처리되었습니다/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/환불 처리되었습니다/)).not.toBeInTheDocument();
     expect(screen.getByRole('dialog')).toHaveTextContent('주문번호 [001]');
     expect(screen.getByRole('button', { name: '취소' })).toBeEnabled();
     expect(screen.getByRole('checkbox', { name: restoreStockLabel })).toBeChecked();

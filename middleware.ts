@@ -12,11 +12,6 @@ export async function middleware(request: NextRequest) {
   if (!isSeller && !pathname.startsWith('/admin')) {
     return NextResponse.next();
   }
-  if (process.env.NEXT_PUBLIC_SALES_MANAGEMENT_DATA_SOURCE !== 'api'
-    && /^\/seller\/staff\/invite\/[^/]+\/?$/.test(pathname)) {
-    return NextResponse.next();
-  }
-
   const token = await getToken({
     req: request,
     secret: process.env.NEXTAUTH_SECRET,

@@ -9,35 +9,23 @@ import { createPosStaffApiService, getOperationalStoreRole } from '@/lib/service
 import { usePathname, useSearchParams } from 'next/navigation';
 import { sellerRoutes } from '@/lib/routes';
 import { createStoreApiService } from '@/lib/services/sales-management-store-api-service';
-import { createMockProductAnalyticsService } from '@/lib/mocks/product-analytics-service';
-import type { ProductAnalyticsService } from '@/lib/services/product-analytics-service';
 import type { SalesManagementV2Service } from '@/lib/services/sales-management-service';
-import { createMockLandingV2Service, parseLandingV2MockState } from '@/lib/mocks/sales-management-landing-v2-service';
 
 const ServiceContext = createContext<SalesManagementV2Service | null>(null);
-const ProductAnalyticsContext = createContext<ProductAnalyticsService | null>(null);
 
 export default function SalesManagementV2Provider({ children, service }: { children: ReactNode; service?: SalesManagementV2Service }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  // Owned by the client layout: shared across v2 navigation, reset on a full reload.
-  const [activeService] = useState(() => service ?? (process.env.NEXT_PUBLIC_SALES_MANAGEMENT_DATA_SOURCE === 'api' ? createStoreApiService() : createMockLandingV2Service(
-    parseLandingV2MockState(searchParams.get('state') ?? undefined), { catalog: true },
-  )));
-  const [productAnalyticsService] = useState(() => createMockProductAnalyticsService());
-  const apiMode = activeService.dataSource === 'api';
+  // Owned by the client layout: shared across seller navigation, reset on a full reload.
+  const [activeService] = useState(() => service ?? createStoreApiService());
   const operational = pathname === sellerRoutes.orders || pathname === sellerRoutes.pos ||
     pathname?.startsWith(`${sellerRoutes.pos}/`);
   const storeSlug = searchParams.get('storeSlug') ?? undefined;
 
   return <ServiceContext.Provider value={activeService}>
-    {apiMode ? operational ? <OperationalApiProvider key={storeSlug === undefined ? 'owner' : `store:${storeSlug}`} storeSlug={storeSlug}>
+    {operational ? <OperationalApiProvider key={storeSlug === undefined ? 'owner' : `store:${storeSlug}`} storeSlug={storeSlug}>
       {children}
-    </OperationalApiProvider> : children : <PosProvider>
-      <ProductAnalyticsContext.Provider value={productAnalyticsService}>
-        {children}
-      </ProductAnalyticsContext.Provider>
-    </PosProvider>}
+    </OperationalApiProvider> : children}
   </ServiceContext.Provider>;
 }
 
@@ -85,11 +73,5 @@ export function useSalesManagementV2Service() { return useContext(ServiceContext
 export function useRequiredSalesManagementV2Service() {
   const service = useSalesManagementV2Service();
   if (!service) throw new Error('상품 관리 v2 Provider가 필요합니다.');
-  return service;
-}
-
-export function useProductAnalyticsService() {
-  const service = useContext(ProductAnalyticsContext);
-  if (!service) throw new Error('상품 분석 v2 Provider가 필요합니다.');
   return service;
 }

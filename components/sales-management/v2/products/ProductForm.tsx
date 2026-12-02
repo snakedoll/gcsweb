@@ -25,7 +25,6 @@ export default function ProductForm({ product, storeId, categories, service, onS
   onSaved: (product: SalesProduct) => Promise<void>; onCategoryCreated: (name: string) => void;
 }) {
   const router = useRouter();
-  const apiMode = service.dataSource === 'api';
   const [name, setName] = useState(product?.name ?? '');
   const [category, setCategory] = useState(product?.category ?? '');
   const [categoryQuery, setCategoryQuery] = useState('');
@@ -73,9 +72,7 @@ export default function ProductForm({ product, storeId, categories, service, onS
   }
   async function selectImage(file?: File) {
     if (!file || locked || imagePending) return;
-    const invalid = apiMode
-      ? !file.size || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type.toLowerCase()) || file.size > 10 * 1024 * 1024 || !/\.(jpe?g|png|webp)$/i.test(file.name)
-      : !['image/jpeg', 'image/png'].includes(file.type) || file.size > 50 * 1024 * 1024;
+    const invalid = !file.size || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type.toLowerCase()) || file.size > 10 * 1024 * 1024 || !/\.(jpe?g|png|webp)$/i.test(file.name);
     if (invalid) {
       setToast({ message: '업로드 할 수 없는 파일입니다. 파일 형식이나 용량을 확인해주세요.' });
       if (fileRef.current) fileRef.current.value = '';
@@ -126,7 +123,7 @@ export default function ProductForm({ product, storeId, categories, service, onS
       <div className={styles.formLayout}>
         <div className={styles.imageField}>
           <div className={styles.imageControl}>
-            <input ref={fileRef} className="sr-only" type="file" id="product-image" accept={apiMode ? 'image/jpeg,image/png,image/webp' : 'image/jpeg,image/png'} aria-describedby="product-image-help" aria-label="상품 이미지 선택" disabled={locked || imagePending} onChange={event => { void selectImage(event.target.files?.[0]); }} />
+            <input ref={fileRef} className="sr-only" type="file" id="product-image" accept="image/jpeg,image/png,image/webp" aria-describedby="product-image-help" aria-label="상품 이미지 선택" disabled={locked || imagePending} onChange={event => { void selectImage(event.target.files?.[0]); }} />
             <button className={styles.upload} type="button" aria-label="상품 이미지 등록" disabled={locked || imagePending} onClick={() => fileRef.current?.click()}>
             {imageUrl ? <Image src={imageUrl} alt="상품 이미지 미리보기" width={210} height={210} unoptimized className={imageUrl === `${productAssets}/bag.png` ? styles.bagImage : styles.productImage} />
               : <Image src={`${productAssets}/upload.svg`} alt="" width={70} height={70} />}
@@ -135,7 +132,7 @@ export default function ProductForm({ product, storeId, categories, service, onS
             <Image src={`${productAssets}/image-close.svg`} alt="" width={30} height={30} />
           </button>}
           </div>
-          <p id="product-image-help" className={styles.imageHelp}>{apiMode ? 'JPEG,PNG,WebP / 10MB 이하' : 'JPEG,PNG / 50MB 이하'}</p>
+          <p id="product-image-help" className={styles.imageHelp}>JPEG,PNG,WebP / 10MB 이하</p>
         </div>
         <div className={styles.fields}>
           <div className={styles.field}><TextField id="product-name" label="상품명" showStar placeholder="상품명을 입력해주세요." rightSlot={name && <button type="button" className={styles.clearName} aria-label="상품명 지우기" disabled={locked} onClick={() => { setName(''); document.getElementById('product-name')?.focus(); }}><Image src="/assets/icons/icon-clear.svg" alt="" width={20} height={20} /></button>} inputProps={{ autoComplete: 'off', value: name, maxLength: 20, onChange: event => setName(event.target.value), className: styles.input, disabled: locked }} /></div>

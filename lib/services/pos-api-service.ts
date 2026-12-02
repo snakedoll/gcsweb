@@ -48,7 +48,6 @@ export function createPosApiService(storeSlug?: string, storeId?: string): PosSe
   }
 
   return {
-    dataSource: 'api',
     ...createPosCatalogApiService(storeSlug, storeId),
     completeSale,
     async getReceipts() {

@@ -5,13 +5,6 @@ import { MockServiceError } from './mock-service';
 
 export type LandingV2MockState = 'success' | 'empty' | 'store-only' | 'no-image' | 'loading' | 'error' | 'no-sales';
 
-export function parseLandingV2MockState(value?: string): LandingV2MockState {
-  switch (value) {
-    case 'no-sales': case 'empty': case 'store-only': case 'no-image': case 'loading': case 'error': return value;
-    default: return 'success';
-  }
-}
-
 const assetRoot = '/assets/sales-management/v2';
 const mockVisitorOrderUrl = (identifier: string) => new URL(
   qrshopRoutes.store(identifier),
@@ -74,7 +67,6 @@ export function createMockLandingV2Service(
   const validIdentifier = (value: string) => /^[a-z0-9]{4,20}$/.test(value);
 
   return {
-    dataSource: 'mock',
     async getStore() { return store ? { ...store } : null; },
     async checkStoreIdentifier(identifier) {
       return validIdentifier(identifier) && (identifier === store?.storeIdentifier || !unavailableIdentifiers.has(identifier));

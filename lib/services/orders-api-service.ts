@@ -3,7 +3,6 @@ import type { OrdersResult, OrdersService, SalesOrder } from './orders-service';
 
 export function createOrdersApiService(storeSlug?: string): OrdersService {
   return {
-    dataSource: 'api',
     listOrders(query) {
       const params = new URLSearchParams({
         date: query.date, channel: query.channel, q: query.search, page: String(query.page),

@@ -9,7 +9,6 @@ export interface SalesOrder {
   paymentMethod: OrderPaymentMethod;
   paymentAmount: number;
   refundStatus: 'none' | 'pending' | 'refunded' | 'soldout_refunded';
-  refundReason?: 'sold-out';
   refundRestoreStock?: boolean;
   stockNotRestored?: number;
 }
@@ -30,7 +29,6 @@ export interface OrdersResult {
   today?: string;
 }
 export interface OrdersService {
-  readonly dataSource?: 'api';
   listOrders(query: OrdersQuery): Promise<OrdersResult>;
   refundOrder(orderId: string, restoreStock: boolean): Promise<SalesOrder>;
 }

@@ -16,6 +16,27 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(navigation.query),
 }));
 
+// 상점 아이디가 없는 렌더는 ?scenario= 값에 맞는 Mock 서비스를 쓴다 (화면 동작 검증용).
+vi.mock('@/lib/services/qrshop-api-service', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/lib/services/qrshop-api-service')>();
+  const mocks = await import('@/lib/mocks');
+  const scenarioService = () => {
+    const scenario = new URLSearchParams(navigation.query).get('scenario');
+    const { createQrshopMockService: create } = mocks;
+    if (scenario === 'closed') return create({ storeStatus: 'closed' });
+    if (scenario === 'empty') return create({ catalogScenario: { kind: 'empty', data: { items: [], total: 0 }, delayMs: 200 } });
+    if (scenario === 'error') return create({ catalogScenario: { kind: 'error', message: '상품을 불러오지 못했습니다.', delayMs: 200 } });
+    if (scenario === 'not-found') return create({ storeNotFound: true });
+    if (scenario === 'soldout') return create({ soldOutOnRefreshIds: ['keyring-black'] });
+    if (scenario === 'soldout-multiple') return create({ soldOutOnRefreshIds: ['keyring-black', 'tshirt-small', 'tshirt-large'] });
+    if (scenario === 'stock-notices') return mocks.qrshopStockNoticeMockService;
+    if (scenario === 'closed-on-refresh') return create({ storeStatusOnRefresh: 'closed' });
+    if (scenario === 'edge-cases') return create({ catalogScenario: { kind: 'success', data: { items: mocks.qrshopQaProducts, total: mocks.qrshopQaProducts.length }, delayMs: 100 } });
+    return mocks.qrshopMockService;
+  };
+  return { ...actual, createQrshopApiService: (slug: string) => slug === '' ? scenarioService() : actual.createQrshopApiService(slug) };
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   navigation.query = '';

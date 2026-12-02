@@ -44,7 +44,6 @@
 .card h1 { font-size: 28px; font-weight: 700; line-height: 1.5; }
 .copy { position: relative; }
 .description { margin-top: 4px; font-size: 15px; line-height: 1.5; }
-.mockNote { position: absolute; top: calc(100% + 9px); inset-inline: 0; color: var(--color-neutral-8); font-size: 11px; }
 .rejection { margin-top: 4px; color: var(--color-neutral-8); font-size: 13px; }
 .requestButton { min-height: 48px; }
 
