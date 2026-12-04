@@ -3,4 +3,4 @@ export type { QrshopService } from './qrshop-service';
 export type {
   SalesManagementLandingService,
   SalesManagementService,
-} from './sales-management-service';
+} from './seller-service';

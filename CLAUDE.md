@@ -140,7 +140,7 @@ Next.js 14 App Router 풀스택. 프론트와 백엔드가 한 저장소에 있�
 
 ### QRshop v2 (현장 판매, 방문객 온라인결제)
 
-- 화면: 방문객 `app/qrshop/`(`[storeSlug]` = `/qrshop/@상점`, `[storeSlug]/orders/[orderId]` 결과, `.../payment` 결제창, `terms`) → `components/qrshop/v2/*`. 판매자 `app/seller/*`(`home`, `store`, `products`, `pos`, `pos/exposure`, `orders`, `staff/invite/[inviteCode]`) → `components/sales-management/v2/*`. 화면 주소는 `lib/routes.ts`에서만 만든다. 오류 화면은 `app/seller/error.tsx`·`app/qrshop/error.tsx`, 판매자 안내 화면(권한 확인·오류)은 `SellerStateView`.
+- 화면: 방문객 `app/qrshop/`(`[storeSlug]` = `/qrshop/@상점`, `[storeSlug]/orders/[orderId]` 결과, `.../payment` 결제창, `terms`) → `components/qrshop/v2/*`. 판매자 `app/seller/*`(`home`, `store`, `products`, `pos`, `pos/exposure`, `orders`, `staff/invite/[inviteCode]`) → `components/seller/*`. 화면 주소는 `lib/routes.ts`에서만 만든다. 오류 화면은 `app/seller/error.tsx`·`app/qrshop/error.tsx`, 판매자 안내 화면(권한 확인·오류)은 `SellerStateView`.
 - 서버: 판매자 `app/api/v2/seller/*`(상점·상품·현장 포스·주문 조회·직원, 로그인으로 상점을 찾음) + 방문객 `app/api/v2/qrshop/stores/[storeSlug]/*`(상품 조회, 주문 생성·조회, 결제 검증) + 결제 웹훅 `app/api/v2/qrshop/payment/webhook` + `lib/qrshop/*`.
 - 프론트 서비스: `lib/services/qrshop-service.ts`의 `QrshopService` 인터페이스. 상점 화면은 `createQrshopApiService(storeSlug)`(`lib/services/qrshop-api-service.ts`)로 v2 API를 호출한다. 상세 계약은 `docs/qrshop-payment.md`.
 - 주문번호: `OrderNumber` 테이블(Order 1:1, 상점·KST 일자별 `orderNo` 1부터). /shop 주문도 플레이스홀더 상점의 OrderNumber를 쓴다. 옛 11자리 `orderCode` 규칙은 폐기됨.
@@ -156,7 +156,7 @@ Next.js 14 App Router 풀스택. 프론트와 백엔드가 한 저장소에 있�
 
 ## 컨벤션
 
-- **v2 규칙**: 신규 작업은 v2 파일에(`.../(v2)/`, `components/<도메인>/v2/`, `/api/v2/...`). **v1 코드와 v1 API 명세는 수정하지 않는다.** v1을 바꿔야 하면 노션 v1 명세 행을 복사해 v2 행으로 추가하고 v2 라우트를 새로 만든다.
+- **v2 규칙**: 신규 작업은 v2 파일에(`.../(v2)/`, `components/<도메인>/v2/`, `/api/v2/...`). **v1 코드와 v1 API 명세는 수정하지 않는다.** v1을 바꿔야 하면 노션 v1 명세 행을 복사해 v2 행으로 추가하고 v2 라우트를 새로 만든다. v1이 없는 판매자 화면은 `components/seller/`(v2 폴더 없음).
 - **커밋**: `type(scope): 한글 제목`, 한 커밋 한 목적.
   - type: `feat` / `fix` / `refactor`(동작 변화 없음) / `chore`(빌드·환경·의존성·DB) / `test` / `docs`
   - DB 스키마·마이그레이션은 기본 `chore(db)`, 신규 기능의 핵심 요구사항이면 `feat`에 포함.

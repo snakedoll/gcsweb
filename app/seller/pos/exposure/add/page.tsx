@@ -1,4 +1,4 @@
-import PosExposurePage from '@/components/sales-management/v2/pos/PosExposurePage';
+import PosExposurePage from '@/components/seller/pos/PosExposurePage';
 
 export const metadata = { title: '노출 상품 선택 | GCS' };
 

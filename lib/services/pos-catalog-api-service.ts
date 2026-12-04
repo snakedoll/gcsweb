@@ -1,5 +1,5 @@
 import type { PosExposure, PosProduct } from './pos-service';
-import { requestSalesApi, StoreApiError, withOperationalStore } from './sales-management-api-client';
+import { requestSalesApi, StoreApiError, withOperationalStore } from './seller-api-client';
 
 type PosProductResponse = {
   id: string;

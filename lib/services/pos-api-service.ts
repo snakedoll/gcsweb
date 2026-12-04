@@ -3,7 +3,7 @@ import {
   type PosReceipt, type PosService, type PosUnavailableItem,
 } from './pos-service';
 import { createPosCatalogApiService } from './pos-catalog-api-service';
-import { requestSalesApi, StoreApiError, withOperationalStore } from './sales-management-api-client';
+import { requestSalesApi, StoreApiError, withOperationalStore } from './seller-api-client';
 
 export function createPosApiService(storeSlug?: string, storeId?: string): PosService {
   const requests = new Map<string, string>();

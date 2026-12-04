@@ -1,4 +1,4 @@
-import { requestSalesApi, StoreApiError, withOperationalStore } from './sales-management-api-client';
+import { requestSalesApi, StoreApiError, withOperationalStore } from './seller-api-client';
 import type { PosStaffInvite, PosStaffInviteRequestResult, PosStaffService, PosStaffSnapshot } from './pos-staff-service';
 
 export interface OperationalStoreRole {

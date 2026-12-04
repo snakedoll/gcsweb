@@ -1,4 +1,4 @@
-import SalesManagementLandingV2 from '@/components/sales-management/v2/SalesManagementLandingV2';
+import SalesManagementLandingV2 from '@/components/seller/SalesManagementLandingV2';
 
 export const metadata = { title: '판매자 홈 | GCS' };
 

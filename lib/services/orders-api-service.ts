@@ -1,4 +1,4 @@
-import { requestSalesApi, withOperationalStore } from './sales-management-api-client';
+import { requestSalesApi, withOperationalStore } from './seller-api-client';
 import type { OrdersResult, OrdersService, SalesOrder } from './orders-service';
 
 export function createOrdersApiService(storeSlug?: string): OrdersService {

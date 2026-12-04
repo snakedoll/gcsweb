@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from 'react';
 import type { Metadata } from 'next';
-import SalesManagementV2Provider from '@/components/sales-management/v2/SalesManagementV2Provider';
+import SalesManagementV2Provider from '@/components/seller/SalesManagementV2Provider';
 
 export const metadata: Metadata = {
   title: '판매 관리 | GCS',
