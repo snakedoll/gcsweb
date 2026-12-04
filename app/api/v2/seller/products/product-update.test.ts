@@ -10,7 +10,7 @@ vi.mock('@/lib/qrshop/sales-history', () => ({ hasProductPaidSale: vi.fn() }));
 vi.mock('@/lib/db', () => ({
   prisma: {
     onsiteProduct: { findFirst: vi.fn(), update: vi.fn(), aggregate: vi.fn() },
-    onsiteProductCategory: { findFirst: vi.fn() },
+    onsiteProductCategory: { findFirst: vi.fn(), deleteMany: vi.fn() },
     onsiteProductOption: { deleteMany: vi.fn(), findMany: vi.fn(), update: vi.fn() },
     $transaction: vi.fn(),
   },
@@ -20,7 +20,7 @@ type Fn = ReturnType<typeof vi.fn>;
 const context = getSellerContext as unknown as Fn;
 const paidSale = hasProductPaidSale as unknown as Fn;
 const product = prisma.onsiteProduct as unknown as Record<'findFirst' | 'update' | 'aggregate', Fn>;
-const category = prisma.onsiteProductCategory as unknown as Record<'findFirst', Fn>;
+const category = prisma.onsiteProductCategory as unknown as Record<'findFirst' | 'deleteMany', Fn>;
 const option = prisma.onsiteProductOption as unknown as Record<'deleteMany' | 'findMany' | 'update', Fn>;
 const transaction = prisma.$transaction as unknown as Fn;
 
@@ -248,6 +248,16 @@ describe('PATCH /api/v2/seller/products/{onsiteProductId} 카테고리 변경과
     expect(product.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ categoryId: 'c2', exposureOrder: 5 }) }),
     );
+    // 옮기고 나서 비게 된 c1 같은 카테고리는 같은 트랜잭션에서 지운다.
+    expect(category.deleteMany).toHaveBeenCalledWith({ where: { storeId: 's1', products: { none: {} } } });
+    expect(category.deleteMany.mock.invocationCallOrder[0]).toBeGreaterThan(product.update.mock.invocationCallOrder[0]);
+  });
+
+  it('가격 잠금으로 거절되면 카테고리를 지우지 않는다', async () => {
+    paidSale.mockResolvedValue(true);
+    const res = await patch({ price: 2000 });
+    expect(res.status).toBe(409);
+    expect(category.deleteMany).not.toHaveBeenCalled();
   });
 
   it('카테고리를 떼면 미분류의 맨 뒤에 둔다', async () => {

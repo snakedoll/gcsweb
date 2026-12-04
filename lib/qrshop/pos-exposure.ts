@@ -48,6 +48,11 @@ export async function upsertCategoryAtEnd(tx: Tx, storeId: string, name: string)
   });
 }
 
+/** 상품이 0개인 카테고리를 지운다(기능명세서 상품 등록 4-1). 상품 등록·수정·삭제 트랜잭션 끝에서 부른다. */
+export async function deleteEmptyCategories(tx: Tx, storeId: string) {
+  await tx.onsiteProductCategory.deleteMany({ where: { storeId, products: { none: {} } } });
+}
+
 /** 순서대로 받은 카테고리 기준으로 상품을 카테고리 순 → 상품 순으로 다시 늘어놓는다. 미분류는 맨 뒤. */
 export function sortByCategoryOrder<T extends { categoryId: string | null }>(
   products: T[],

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { apiError, apiErrors, apiSuccess } from '@/lib/api-response';
-import { nextProductOrder, upsertCategoryAtEnd } from '@/lib/qrshop/pos-exposure';
+import { deleteEmptyCategories, nextProductOrder, upsertCategoryAtEnd } from '@/lib/qrshop/pos-exposure';
 import { findPaidSoldProductIds } from '@/lib/qrshop/sales-history';
 import { getSellerContext } from '@/lib/seller/store';
 import {
@@ -223,7 +223,7 @@ export async function POST(request: Request) {
         categoryId = category.categoryId;
       }
 
-      return tx.onsiteProduct.create({
+      const product = await tx.onsiteProduct.create({
         data: {
           storeId,
           categoryId,
@@ -247,6 +247,8 @@ export async function POST(request: Request) {
         },
         select: PRODUCT_SELECT,
       });
+      await deleteEmptyCategories(tx, storeId);
+      return product;
     });
 
     return apiSuccess({ product: toResponse(created) });
