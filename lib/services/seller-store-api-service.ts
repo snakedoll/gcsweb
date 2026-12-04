@@ -1,6 +1,6 @@
-import { requestSalesApi as request, StoreApiError } from './seller-api-client';
+import { requestSellerApi as request, StoreApiError } from './seller-api-client';
 export { StoreApiError } from './seller-api-client';
-import type { SalesManagementV2Service } from './seller-service';
+import type { SellerService } from './seller-service';
 import type { SalesProduct, SalesStore } from '@/types/seller';
 
 // Contract: app/api/v2/seller/{store,home,products,categories} and app/api/v1/images.
@@ -17,11 +17,11 @@ type SummaryResponse = {
   productCount: number; todayRevenue: number; todayOrderCount: number;
 };
 
-export function salesApiErrorMessage(error: unknown, fallback: string): string {
+export function sellerApiErrorMessage(error: unknown, fallback: string): string {
   return error instanceof StoreApiError ? error.message : fallback;
 }
 
-export function createStoreApiService(): SalesManagementV2Service {
+export function createStoreApiService(): SellerService {
   let currentStore: SalesStore | null | undefined;
   let categories: CategoryResponse[] = [];
   let newestProductId: string | null = null;

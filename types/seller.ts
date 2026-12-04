@@ -1,4 +1,4 @@
-export type SalesManagementSection =
+export type SellerSection =
   | 'home'
   | 'store'
   | 'products'

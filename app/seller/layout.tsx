@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from 'react';
 import type { Metadata } from 'next';
-import SalesManagementV2Provider from '@/components/seller/SalesManagementV2Provider';
+import SellerProvider from '@/components/seller/SellerProvider';
 
 export const metadata: Metadata = {
   title: '판매 관리 | GCS',
@@ -10,6 +10,6 @@ export const metadata: Metadata = {
 
 export default function SellerLayout({ children }: { children: ReactNode }) {
   return <Suspense fallback={<p role="status">불러오는 중입니다.</p>}>
-    <SalesManagementV2Provider>{children}</SalesManagementV2Provider>
+    <SellerProvider>{children}</SellerProvider>
   </Suspense>;
 }

@@ -3,9 +3,9 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { salesApiErrorMessage } from '@/lib/services/seller-store-api-service';
+import { sellerApiErrorMessage } from '@/lib/services/seller-store-api-service';
 import type { SalesProduct, SalesStore } from '@/types/seller';
-import { useRequiredSalesManagementV2Service } from '../SalesManagementV2Provider';
+import { useRequiredSellerService } from '../SellerProvider';
 import { sellerRoutes } from '@/lib/routes';
 import ProductsShell, { productAssets } from './ProductsShell';
 import ProductGrid from './ProductGrid';
@@ -14,7 +14,7 @@ import ProductForm from './ProductForm';
 import styles from './products.module.css';
 
 export default function ProductsPage({ form = false, productId }: { form?: boolean; productId?: string }) {
-  const service = useRequiredSalesManagementV2Service();
+  const service = useRequiredSellerService();
   const [data, setData] = useState<{ products: SalesProduct[]; categories: string[]; store: SalesStore | null } | null>(null);
   const [newestProductId, setNewestProductId] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -34,7 +34,7 @@ export default function ProductsPage({ form = false, productId }: { form?: boole
     }
   }, [service]);
   useEffect(() => {
-    void refresh().catch(error => setError(salesApiErrorMessage(error, '상품을 불러오지 못했어요. 다시 시도해주세요.')));
+    void refresh().catch(error => setError(sellerApiErrorMessage(error, '상품을 불러오지 못했어요. 다시 시도해주세요.')));
     const activeRequest = request;
     return () => { activeRequest.current++; };
   }, [refresh]);
@@ -47,7 +47,7 @@ export default function ProductsPage({ form = false, productId }: { form?: boole
   function movePage(next: number) { setPage(next); document.getElementById('products-title')?.scrollIntoView({ block: 'start' }); }
 
   return <ProductsShell form={form}>
-    {error ? <p role="alert" className={styles.empty}>{error} <button onClick={() => { setError(''); void refresh().catch(error => setError(salesApiErrorMessage(error, '상품을 불러오지 못했어요. 다시 시도해주세요.'))); }}>다시 불러오기</button></p>
+    {error ? <p role="alert" className={styles.empty}>{error} <button onClick={() => { setError(''); void refresh().catch(error => setError(sellerApiErrorMessage(error, '상품을 불러오지 못했어요. 다시 시도해주세요.'))); }}>다시 불러오기</button></p>
       : !data ? <p role="status" className={styles.empty}>상품을 불러오는 중입니다.</p>
       : !data.store ? <p className={styles.empty}>상점을 먼저 등록해주세요. <Link href={sellerRoutes.home}>판매 관리 홈으로</Link></p>
       : form ? <>

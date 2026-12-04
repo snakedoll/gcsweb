@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMockLandingV2Service } from '@/lib/mocks/seller-home-service';
-import SalesManagementLandingV2 from './SalesManagementLandingV2';
+import { createMockSellerHomeService } from '@/lib/mocks/seller-home-service';
+import SellerHome from './SellerHome';
 
 let resizeCallbacks: Array<() => void>;
 
@@ -20,15 +20,15 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-async function ready(service = createMockLandingV2Service()) {
-  render(<SalesManagementLandingV2 service={service} />);
+async function ready(service = createMockSellerHomeService()) {
+  render(<SellerHome service={service} />);
   await screen.findByRole('heading', { name: '잇장샵' });
   return service;
 }
 
 describe('판매관리 랜딩 v2', () => {
   it('상점 미등록 시 상점 등록만 안내하고 바로가기를 제한한다', async () => {
-    render(<SalesManagementLandingV2 service={createMockLandingV2Service('empty')} />);
+    render(<SellerHome service={createMockSellerHomeService('empty')} />);
     expect(await screen.findByRole('link', { name: '상점 등록 하러가기' })).toHaveAttribute('href', '/seller/store');
     expect(screen.queryByRole('link', { name: '상품 등록 하러가기' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'QR 발급받기' })).not.toBeInTheDocument();
@@ -48,7 +48,7 @@ describe('판매관리 랜딩 v2', () => {
   });
 
   it('상점만 등록되어도 QR은 허용하고 바로가기는 상품 등록까지 제한한다', async () => {
-    await ready(createMockLandingV2Service('store-only'));
+    await ready(createMockSellerHomeService('store-only'));
     expect(screen.getByRole('link', { name: '상품 등록 하러가기' })).toHaveAttribute('href', '/seller/products/new');
     fireEvent.click(screen.getByRole('button', { name: /데이터 관리/ }));
     expect(screen.getByRole('status')).toHaveTextContent('해당 기능은 상품 등록 후 이용 가능합니다.');
@@ -82,7 +82,7 @@ describe('판매관리 랜딩 v2', () => {
   });
 
   it('마지막 상품 삭제 시 빈 화면으로 전환하고 바로가기를 제한한다', async () => {
-    await ready(createMockLandingV2Service('success', { productCount: 1 }));
+    await ready(createMockSellerHomeService('success', { productCount: 1 }));
     fireEvent.click(screen.getByRole('button', { name: '무슨무슨시계 삭제' }));
     fireEvent.click(screen.getByRole('button', { name: '확인' }));
     expect(await screen.findByRole('link', { name: '상품 등록 하러가기' })).toBeInTheDocument();
@@ -130,7 +130,7 @@ describe('판매관리 랜딩 v2', () => {
   });
 
   it('상품이 모두 보이면 이전 버튼을 숨기고 다음 이동도 막는다', async () => {
-    await ready(createMockLandingV2Service('success', { productCount: 1 }));
+    await ready(createMockSellerHomeService('success', { productCount: 1 }));
     const list = screen.getByRole('list', { name: '최근 등록 상품' });
     Object.defineProperties(list, { clientWidth: { value: 977 }, scrollWidth: { value: 977 } });
     fireEvent.scroll(list);
@@ -139,7 +139,7 @@ describe('판매관리 랜딩 v2', () => {
   });
 
   it('리사이즈와 삭제 후에도 양쪽 경계를 다시 계산한다', async () => {
-    await ready(createMockLandingV2Service('no-sales', { productCount: 2 }));
+    await ready(createMockSellerHomeService('no-sales', { productCount: 2 }));
     const list = screen.getByRole('list', { name: '최근 등록 상품' });
     let viewportWidth = 500;
     Object.defineProperties(list, {
@@ -162,7 +162,7 @@ describe('판매관리 랜딩 v2', () => {
   });
 
   it.each(['success', 'store-only', 'no-image', 'no-sales'] as const)('%s 프로필에서는 업로드 동작 없이 기본 카트를 표시한다', async state => {
-    const service = await ready(createMockLandingV2Service(state));
+    const service = await ready(createMockSellerHomeService(state));
     const update = vi.spyOn(service, 'updateStoreImage');
     expect(screen.getByRole('img', { name: '상점 기본 프로필' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '상점 이미지 등록' })).not.toBeInTheDocument();
@@ -214,7 +214,7 @@ describe('판매관리 랜딩 v2', () => {
   });
 
   it('조회 중 로딩을 표시하고 오류 시 v2 재진입 링크를 제공한다', async () => {
-    render(<SalesManagementLandingV2 service={createMockLandingV2Service('error')} />);
+    render(<SellerHome service={createMockSellerHomeService('error')} />);
     expect(screen.getByRole('status', { name: '판매 관리 정보를 불러오는 중' })).toBeInTheDocument();
     expect(await screen.findByRole('alert')).toHaveTextContent('판매 관리 정보를 불러오지 못했어요.');
     expect(screen.getByRole('link', { name: '다시 불러오기' })).toHaveAttribute('href', '/seller/home');
@@ -223,7 +223,7 @@ describe('판매관리 랜딩 v2', () => {
 
 
 it('API 랜딩에서 POS와 주문 관리가 열리고 상품 분석은 준비 상태로 표시한다', async () => {
-  const service = createMockLandingV2Service();
+  const service = createMockSellerHomeService();
   await ready(service);
   expect(screen.getByText('36개')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: '상품 관리' })).toHaveAttribute('href', '/seller/products');

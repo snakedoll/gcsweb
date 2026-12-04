@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMockLandingV2Service, type LandingV2MockState } from '@/lib/mocks/seller-home-service';
-import SalesManagementV2Provider from '../SalesManagementV2Provider';
-import SalesManagementLandingV2 from '../SalesManagementLandingV2';
+import { createMockSellerHomeService, type SellerHomeMockState } from '@/lib/mocks/seller-home-service';
+import SellerProvider from '../SellerProvider';
+import SellerHome from '../SellerHome';
 import StorePage from './StorePage';
 import { StoreApiError } from '@/lib/services/seller-store-api-service';
 
@@ -18,9 +18,9 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 const change = (label: string, value: string) => fireEvent.change(screen.getByRole('textbox', { name: label }), { target: { value } });
-async function ready(state: LandingV2MockState = 'no-sales') {
-  const service = createMockLandingV2Service(state);
-  const view = render(<SalesManagementV2Provider service={service}><StorePage /></SalesManagementV2Provider>);
+async function ready(state: SellerHomeMockState = 'no-sales') {
+  const service = createMockSellerHomeService(state);
+  const view = render(<SellerProvider service={service}><StorePage /></SellerProvider>);
   await screen.findByRole('textbox', { name: '상점명' });
   return { service, view };
 }
@@ -63,7 +63,7 @@ describe('v2 상점 수정·삭제', () => {
     await waitFor(() => expect(screen.getByRole('textbox', { name: '상점명' })).toHaveAttribute('readonly'));
     expect(screen.getByText('상점 아이디를 수정할 경우 상점 URL과 QR코드가 새로 발급됩니다.')).toBeInTheDocument();
     expect(screen.getByLabelText('방문객 주문 URL')).toHaveValue((await service.getStore())!.visitorOrderUrl);
-    view.rerender(<SalesManagementV2Provider service={service}><SalesManagementLandingV2 /></SalesManagementV2Provider>);
+    view.rerender(<SellerProvider service={service}><SellerHome /></SellerProvider>);
     expect(await screen.findByRole('heading', { name: '바뀐 상점' })).toBeInTheDocument();
   });
   it('아이디 검증·중복 확인 후 등록하고 수정 중에도 QR 영역을 유지한다', async () => {
@@ -95,7 +95,7 @@ describe('v2 상점 수정·삭제', () => {
     fireEvent.click(screen.getByRole('button', { name: '확인' }));
     await waitFor(() => expect(push).toHaveBeenCalledWith('/seller/home'));
     expect(remove).toHaveBeenCalledTimes(2);
-    view.rerender(<SalesManagementV2Provider service={service}><SalesManagementLandingV2 /></SalesManagementV2Provider>);
+    view.rerender(<SellerProvider service={service}><SellerHome /></SellerProvider>);
     expect(await screen.findByText('아직 상점이 등록되지 않았어요!')).toBeInTheDocument();
     expect(screen.getByText('0개')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: '최근 등록 상품' })).not.toBeInTheDocument();
@@ -142,9 +142,9 @@ describe('v2 상점 수정·삭제', () => {
     expect(screen.getByText('사용 가능한 아이디입니다.')).toBeInTheDocument();
   });
   it('QA: 상점 QR에서 저장과 인쇄를 열고 실패 후 재시도한다', async () => {
-    const service = createMockLandingV2Service('no-sales');
+    const service = createMockSellerHomeService('no-sales');
     vi.spyOn(service, 'getVisitorOrderQr').mockRejectedValueOnce(new Error('QR을 불러오지 못했어요.')).mockResolvedValue({ imageUrl: 'data:image/svg+xml,%3Csvg%2F%3E', visitorOrderUrl: 'https://example.com/QRshop/@abcd' });
-    render(<SalesManagementV2Provider service={service}><StorePage /></SalesManagementV2Provider>);
+    render(<SellerProvider service={service}><StorePage /></SellerProvider>);
     expect(await screen.findByRole('alert')).toHaveTextContent('QR을 불러오지 못했어요.');
     fireEvent.click(screen.getByRole('button', { name: '방문객 주문 QR 열기' }));
     await screen.findByRole('dialog', { name: '방문객 주문 QR' });
@@ -160,9 +160,9 @@ describe('v2 상점 수정·삭제', () => {
 
 describe('상점 API 오류와 Mock QR 경계', () => {
   it('조회 권한 오류를 표시하고 재시도로 빈 등록 화면을 연다', async () => {
-    const service = createMockLandingV2Service('empty');
+    const service = createMockSellerHomeService('empty');
     vi.spyOn(service, 'getStore').mockRejectedValueOnce(new Error('로그인이 필요해요. 다시 로그인해주세요.'));
-    render(<SalesManagementV2Provider service={service}><StorePage /></SalesManagementV2Provider>);
+    render(<SellerProvider service={service}><StorePage /></SellerProvider>);
     expect(await screen.findByRole('alert')).toHaveTextContent('로그인이 필요해요.');
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
@@ -194,16 +194,16 @@ describe('API 선택과 폼 계약', () => {
   it('기본 서비스는 실제 endpoint를 요청하고 실패를 성공으로 대체하지 않는다', async () => {
     const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ status: 'error', code: 'UNAUTHORIZED' }), { status: 401 }));
     vi.stubGlobal('fetch', fetcher);
-    render(<SalesManagementV2Provider><StorePage /></SalesManagementV2Provider>);
+    render(<SellerProvider><StorePage /></SellerProvider>);
     expect(await screen.findByRole('alert')).toHaveTextContent('로그인이 필요해요.');
     expect(fetcher).toHaveBeenCalledWith('/api/v2/seller/store', expect.anything());
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
   it('API 이름 길이와 중복확인 이후 409 충돌을 반영한다', async () => {
-    const apiService = createMockLandingV2Service('empty');
+    const apiService = createMockSellerHomeService('empty');
     vi.spyOn(apiService, 'checkStoreIdentifier').mockResolvedValue(true);
     const save = vi.spyOn(apiService, 'saveStore').mockRejectedValue(new StoreApiError('STORE_SLUG_TAKEN', '이미 사용 중인 상점 아이디입니다. 다시 확인해주세요.', 409));
-    render(<SalesManagementV2Provider service={apiService}><StorePage /></SalesManagementV2Provider>);
+    render(<SellerProvider service={apiService}><StorePage /></SellerProvider>);
     await screen.findByRole('textbox', { name: '상점명' });
     change('상점명', '가'); change('상점 아이디', 'abcdefghijklmnopqrstu');
     fireEvent.click(screen.getByRole('button', { name: '중복 확인' }));

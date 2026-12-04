@@ -20,7 +20,7 @@ const errorMessages: Record<string, string> = {
   REFUND_PENDING: '환불 처리 중이에요. 주문 목록에서 상태를 확인해주세요.',
 };
 
-export async function requestSalesApi<T>(path: string, init?: RequestInit, base = '/api/v2/seller'): Promise<T> {
+export async function requestSellerApi<T>(path: string, init?: RequestInit, base = '/api/v2/seller'): Promise<T> {
   const response = await fetch(`${base}${path}`, { credentials: 'same-origin', cache: 'no-store', ...init });
   const body = await response.json().catch(() => null);
   if (!response.ok || body?.status !== 'success') {

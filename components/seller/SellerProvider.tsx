@@ -11,11 +11,11 @@ import { createPosStaffApiService, getOperationalStoreRole } from '@/lib/service
 import { usePathname, useSearchParams } from 'next/navigation';
 import { sellerRoutes } from '@/lib/routes';
 import { createStoreApiService } from '@/lib/services/seller-store-api-service';
-import type { SalesManagementV2Service } from '@/lib/services/seller-service';
+import type { SellerService } from '@/lib/services/seller-service';
 
-const ServiceContext = createContext<SalesManagementV2Service | null>(null);
+const ServiceContext = createContext<SellerService | null>(null);
 
-export default function SalesManagementV2Provider({ children, service }: { children: ReactNode; service?: SalesManagementV2Service }) {
+export default function SellerProvider({ children, service }: { children: ReactNode; service?: SellerService }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   // Owned by the client layout: shared across seller navigation, reset on a full reload.
@@ -70,10 +70,10 @@ function AuthorizedOperationalProvider({ children, role, storeId, storeSlug }: {
     role={role} storeSlug={storeSlug}>{children}</PosProvider>;
 }
 
-export function useSalesManagementV2Service() { return useContext(ServiceContext); }
+export function useSellerService() { return useContext(ServiceContext); }
 
-export function useRequiredSalesManagementV2Service() {
-  const service = useSalesManagementV2Service();
+export function useRequiredSellerService() {
+  const service = useSellerService();
   if (!service) throw new Error('상품 관리 v2 Provider가 필요합니다.');
   return service;
 }

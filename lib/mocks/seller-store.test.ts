@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createMockLandingV2Service } from './seller-home-service';
+import { createMockSellerHomeService } from './seller-home-service';
 
 const productInput = { storeId: 'landing-store', name: '상품 수정', category: '', usesOptions: false, options: [], price: 0, stock: 0 };
 
 describe('v2 판매 이력과 상점 서비스', () => {
   it('판매 상품을 재고 0으로 수정해도 이력을 유지하고 직접 삭제를 거절한다', async () => {
-    const service = createMockLandingV2Service();
+    const service = createMockSellerHomeService();
     const sold = (await service.getProducts()).items.find(item => item.hasSalesHistory)!;
     await expect(service.saveProduct(productInput, sold.id)).rejects.toThrow('옵션 구성과 옵션명');
     expect(await service.saveProduct({
@@ -18,7 +18,7 @@ describe('v2 판매 이력과 상점 서비스', () => {
     expect(await service.saveProduct(productInput)).toMatchObject({ hasSalesHistory: false });
   });
   it('상점 수정은 내부 ID와 이력을 유지하고 본인 아이디를 허용한다', async () => {
-    const service = createMockLandingV2Service();
+    const service = createMockSellerHomeService();
     const store = (await service.getStore())!;
     expect(store.visitorOrderUrl).toBe(`${window.location.origin}/qrshop/@ybbybby0308`);
     expect(await service.checkStoreIdentifier(store.storeIdentifier)).toBe(true);
@@ -33,7 +33,7 @@ describe('v2 판매 이력과 상점 서비스', () => {
     await expect(service.deleteStore()).rejects.toThrow('판매 이력');
   });
   it('판매 이력이 없으면 등록 상품이 있어도 상점과 상품·최근 상품·NEW 상태를 정리한다', async () => {
-    const service = createMockLandingV2Service('no-sales');
+    const service = createMockSellerHomeService('no-sales');
     await service.saveProduct(productInput);
     await service.deleteStore();
     expect(await service.getStore()).toBeNull();
@@ -46,7 +46,7 @@ describe('v2 판매 이력과 상점 서비스', () => {
     expect((await service.getProducts()).total).toBe(0);
   });
   it('4~20자 소문자·숫자를 검증하고 중복과 무효 저장은 상태를 보존한다', async () => {
-    const service = createMockLandingV2Service('empty');
+    const service = createMockSellerHomeService('empty');
     for (const identifier of ['abc', 'shop-123', 'SHOP123', 'a'.repeat(21), 'taken123']) {
       expect(await service.checkStoreIdentifier(identifier)).toBe(false);
       await expect(service.saveStore({ name: '상점 이름', storeIdentifier: identifier })).rejects.toThrow();

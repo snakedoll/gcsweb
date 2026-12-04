@@ -7,14 +7,14 @@ import { useRouter } from 'next/navigation';
 import Modal from '@/components/ui/common/Modal';
 import { sellerRoutes } from '@/lib/routes';
 import type { SalesStore, VisitorOrderQr } from '@/types/seller';
-import type { SalesManagementV2Service } from '@/lib/services/seller-service';
+import type { SellerService } from '@/lib/services/seller-service';
 import { useStoreForm } from './useStoreForm';
-import { useRequiredSalesManagementV2Service } from '../SalesManagementV2Provider';
+import { useRequiredSellerService } from '../SellerProvider';
 import VisitorQrDialog, { LandingDialog } from '../VisitorQrDialog';
 import styles from './store.module.css';
 
 export default function StorePage() {
-  const service = useRequiredSalesManagementV2Service();
+  const service = useRequiredSellerService();
   const [store, setStore] = useState<SalesStore | null>();
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
@@ -36,7 +36,7 @@ export default function StorePage() {
   </div>;
 }
 
-function StoreForm({ initialStore, service }: { initialStore: SalesStore | null; service: SalesManagementV2Service }) {
+function StoreForm({ initialStore, service }: { initialStore: SalesStore | null; service: SellerService }) {
   const router = useRouter();
   const [editing, setEditing] = useState(true);
   const form = useStoreForm(service, initialStore, () => setEditing(false));
@@ -114,7 +114,7 @@ function StoreForm({ initialStore, service }: { initialStore: SalesStore | null;
   </>;
 }
 
-function StoreQrPreview({ service }: { service: SalesManagementV2Service }) {
+function StoreQrPreview({ service }: { service: SellerService }) {
   const [qr, setQr] = useState<VisitorOrderQr | null>(null);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');

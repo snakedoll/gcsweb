@@ -1,9 +1,9 @@
-import type { SalesManagementV2Service } from '@/lib/services/seller-service';
+import type { SellerService } from '@/lib/services/seller-service';
 import type { SalesProduct, SellerLandingSummary } from '@/types/seller';
 import { qrshopRoutes } from '@/lib/routes';
 import { MockServiceError } from './mock-service';
 
-export type LandingV2MockState = 'success' | 'empty' | 'store-only' | 'no-image' | 'loading' | 'error' | 'no-sales';
+export type SellerHomeMockState = 'success' | 'empty' | 'store-only' | 'no-image' | 'loading' | 'error' | 'no-sales';
 
 const assetRoot = '/assets/seller';
 const mockVisitorOrderUrl = (identifier: string) => new URL(
@@ -11,10 +11,10 @@ const mockVisitorOrderUrl = (identifier: string) => new URL(
   typeof window === 'undefined' ? 'http://localhost:3000' : window.location.origin,
 ).href;
 
-export function createMockLandingV2Service(
-  state: LandingV2MockState = 'success',
+export function createMockSellerHomeService(
+  state: SellerHomeMockState = 'success',
   options: { productCount?: number; catalog?: boolean } = {},
-): SalesManagementV2Service {
+): SellerService {
   const emptyProducts = state === 'empty' || state === 'store-only' || state === 'no-image';
   let products: SalesProduct[] = Array.from({ length: emptyProducts ? 0 : options.productCount ?? 36 }, (_, index) => ({
     id: `landing-product-${index + 1}`,

@@ -3,11 +3,11 @@
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { salesApiErrorMessage } from '@/lib/services/seller-store-api-service';
+import { sellerApiErrorMessage } from '@/lib/services/seller-store-api-service';
 import Button from '@/components/ui/button/Button';
 import TextField from '@/components/ui/common/TextField';
 import type { SalesProduct, ProductFormInput } from '@/types/seller';
-import type { SalesManagementV2Service } from '@/lib/services/seller-service';
+import type { SellerService } from '@/lib/services/seller-service';
 import ProductDialog from './ProductDialog';
 import { sellerRoutes } from '@/lib/routes';
 import { productAssets } from './ProductsShell';
@@ -21,7 +21,7 @@ const displayNumber = (value: string) => validNumber(value) ? Number(value).toLo
 const numberInput = (value: string, previous: string) => /^[\d,]*$/.test(value) ? value.replaceAll(',', '') : previous;
 
 export default function ProductForm({ product, storeId, categories, service, onSaved, onCategoryCreated }: {
-  product?: SalesProduct; storeId: string; categories: string[]; service: SalesManagementV2Service;
+  product?: SalesProduct; storeId: string; categories: string[]; service: SellerService;
   onSaved: (product: SalesProduct) => Promise<void>; onCategoryCreated: (name: string) => void;
 }) {
   const router = useRouter();
@@ -68,7 +68,7 @@ export default function ProductForm({ product, storeId, categories, service, onS
     try {
       const selected = await service.createCategory(value);
       onCategoryCreated(selected); setCategory(selected); setCategoryQuery(''); setCategoryOpen(false); setError('');
-    } catch (error) { setError(salesApiErrorMessage(error, '카테고리를 저장하지 못했어요. 다시 시도해주세요.')); }
+    } catch (error) { setError(sellerApiErrorMessage(error, '카테고리를 저장하지 못했어요. 다시 시도해주세요.')); }
   }
   async function selectImage(file?: File) {
     if (!file || locked || imagePending) return;
@@ -82,7 +82,7 @@ export default function ProductForm({ product, storeId, categories, service, onS
     try {
       const url = await service.uploadProductImage(file);
       setImageUrl(url);
-    } catch (error) { setToast({ message: salesApiErrorMessage(error, '이미지를 불러오지 못했어요. 다시 선택해주세요.') }); }
+    } catch (error) { setToast({ message: sellerApiErrorMessage(error, '이미지를 불러오지 못했어요. 다시 선택해주세요.') }); }
     finally {
       setImagePending(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -114,7 +114,7 @@ export default function ProductForm({ product, storeId, categories, service, onS
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!valid || locked || imagePending) return;
-    if (product) void save().catch(error => setError(salesApiErrorMessage(error, '수정하지 못했어요. 입력 내용을 유지했으니 다시 시도해주세요.')));
+    if (product) void save().catch(error => setError(sellerApiErrorMessage(error, '수정하지 못했어요. 입력 내용을 유지했으니 다시 시도해주세요.')));
     else setConfirming(true);
   }
 

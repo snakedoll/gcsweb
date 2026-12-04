@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { SalesManagementService } from '@/lib/services/seller-service';
+import type { LegacySellerService } from '@/lib/services/seller-service';
 import { StoreApiError } from '@/lib/services/seller-store-api-service';
 import type { SalesStore, StoreFormInput } from '@/types/seller';
 
@@ -20,7 +20,7 @@ function validateStoreInput(input: StoreFormInput) {
   return errors;
 }
 
-export function useStoreForm(service: Pick<SalesManagementService, 'checkStoreIdentifier' | 'saveStore'>,
+export function useStoreForm(service: Pick<LegacySellerService, 'checkStoreIdentifier' | 'saveStore'>,
   initialStore: SalesStore | null = null, onSaved?: (store: SalesStore) => void) {
   const [input, setInput] = useState<StoreFormInput>(initialStore ? { name: initialStore.name, storeIdentifier: initialStore.storeIdentifier } : initialInput);
   const [errors, setErrors] = useState<Partial<Record<keyof StoreFormInput, string>>>({});

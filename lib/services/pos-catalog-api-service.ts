@@ -1,5 +1,5 @@
 import type { PosExposure, PosProduct } from './pos-service';
-import { requestSalesApi, StoreApiError, withOperationalStore } from './seller-api-client';
+import { requestSellerApi, StoreApiError, withOperationalStore } from './seller-api-client';
 
 type PosProductResponse = {
   id: string;
@@ -46,7 +46,7 @@ export function createPosCatalogApiService(storeSlug?: string, storeId = '') {
 
   function getExposureView() {
     // The exposure screen asks for the groups and products together. Keep them on the same response.
-    exposureRequest ??= requestSalesApi<ExposureResponse>(exposurePath)
+    exposureRequest ??= requestSellerApi<ExposureResponse>(exposurePath)
       .then(rememberCategories)
       .finally(() => { exposureRequest = undefined; });
     return exposureRequest;
@@ -54,7 +54,7 @@ export function createPosCatalogApiService(storeSlug?: string, storeId = '') {
 
   return {
     async getCatalog(): Promise<PosProduct[]> {
-      const { products } = await requestSalesApi<{ products: PosProductResponse[] }>(withOperationalStore('/pos/products', storeSlug));
+      const { products } = await requestSellerApi<{ products: PosProductResponse[] }>(withOperationalStore('/pos/products', storeSlug));
       return products.map(mapProduct);
     },
     async getExposureProducts(): Promise<PosProduct[]> {
@@ -72,7 +72,7 @@ export function createPosCatalogApiService(storeSlug?: string, storeId = '') {
         }
         return { categoryId, productIds: group.hidden ? [] : group.productIds };
       });
-      const view = await requestSalesApi<ExposureResponse>(exposurePath, {
+      const view = await requestSellerApi<ExposureResponse>(exposurePath, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ groups }),
@@ -80,11 +80,11 @@ export function createPosCatalogApiService(storeSlug?: string, storeId = '') {
       rememberCategories(view);
     },
     async getStoreOpen(): Promise<boolean> {
-      const data = await requestSalesApi<{ isOpen: boolean }>(openPath);
+      const data = await requestSellerApi<{ isOpen: boolean }>(openPath);
       return data.isOpen;
     },
     async setStoreOpen(isOpen: boolean): Promise<boolean> {
-      const data = await requestSalesApi<{ isOpen: boolean }>(openPath, {
+      const data = await requestSellerApi<{ isOpen: boolean }>(openPath, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ isOpen }),

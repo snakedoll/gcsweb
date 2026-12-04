@@ -11,18 +11,18 @@ import type {
 } from '@/types/seller';
 import type { ListResult } from './contracts';
 
-export interface SalesManagementLandingService {
+export interface SellerSummaryService {
   getSellerSummary(): Promise<SellerSummary>;
 }
 
-export interface SalesManagementLandingV2Service extends SalesManagementLandingService {
+export interface SellerHomeService extends SellerSummaryService {
   getSellerSummary(): Promise<SellerLandingSummary>;
   updateStoreImage(file: File): Promise<SalesStore>;
   deleteProduct(productId: SalesProduct['id']): Promise<SellerLandingSummary>;
   getVisitorOrderQr(): Promise<VisitorOrderQr>;
 }
 
-export interface SalesManagementV2Service extends SalesManagementLandingV2Service {
+export interface SellerService extends SellerHomeService {
   getStore(): Promise<SalesStore | null>;
   checkStoreIdentifier(identifier: string): Promise<boolean>;
   saveStore(input: StoreFormInput): Promise<SalesStore>;
@@ -35,7 +35,7 @@ export interface SalesManagementV2Service extends SalesManagementLandingV2Servic
   saveProduct(input: ProductFormInput, id?: string): Promise<SalesProduct>;
 }
 
-export interface SalesManagementService {
+export interface LegacySellerService {
   getStore(): Promise<SalesStore | null>;
   checkStoreIdentifier(storeIdentifier: StoreFormInput['storeIdentifier']): Promise<boolean>;
   saveStore(store: StoreFormInput): Promise<SalesStore>;

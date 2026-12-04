@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { salesApiErrorMessage } from '@/lib/services/seller-store-api-service';
+import { sellerApiErrorMessage } from '@/lib/services/seller-store-api-service';
 import Modal from '@/components/ui/common/Modal';
 import { LandingDialog } from '../VisitorQrDialog';
 import styles from './products.module.css';
@@ -16,7 +16,7 @@ export default function ProductDialog({ kind, onConfirm, onDismiss }: {
     if (busy.current) return;
     busy.current = true; setPending(true); setError('');
     try { await onConfirm?.(); onDismiss(); }
-    catch (error) { setError(salesApiErrorMessage(error, '처리하지 못했어요. 다시 시도해주세요.')); }
+    catch (error) { setError(sellerApiErrorMessage(error, '처리하지 못했어요. 다시 시도해주세요.')); }
     finally { busy.current = false; setPending(false); }
   }
   if (kind === 'updated') return <LandingDialog label="상품 수정 완료" className={styles.dialog} onDismiss={onDismiss}>

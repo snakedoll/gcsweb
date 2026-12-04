@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMockLandingV2Service } from '@/lib/mocks/seller-home-service';
-import SalesManagementV2Provider from '../SalesManagementV2Provider';
+import { createMockSellerHomeService } from '@/lib/mocks/seller-home-service';
+import SellerProvider from '../SellerProvider';
 import { StoreApiError } from '@/lib/services/seller-store-api-service';
 import ProductsPage from './ProductsPage';
 
@@ -18,8 +18,8 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); });
 const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 async function ready({ form = false, count = 36, id }: { form?: boolean; count?: number; id?: string } = {}) {
-  const service = createMockLandingV2Service('success', { catalog: true, productCount: count });
-  const view = render(<SalesManagementV2Provider service={service}><ProductsPage form={form} productId={id} /></SalesManagementV2Provider>);
+  const service = createMockSellerHomeService('success', { catalog: true, productCount: count });
+  const view = render(<SellerProvider service={service}><ProductsPage form={form} productId={id} /></SellerProvider>);
   if (form) await screen.findByLabelText('상품명'); else await screen.findByLabelText('상품 검색');
   return { service, view };
 }
@@ -127,7 +127,7 @@ describe('상품 관리 v2 화면', () => {
     fireEvent.click(screen.getByRole('button', { name: '확인' }));
     expect(await screen.findByText('NEW')).toBeVisible();
     view.unmount();
-    render(<SalesManagementV2Provider service={service}><ProductsPage form /></SalesManagementV2Provider>);
+    render(<SellerProvider service={service}><ProductsPage form /></SellerProvider>);
     expect(await screen.findByRole('link', { name: '새 상품 수정' })).toBeVisible();
     expect(screen.queryByText('NEW')).not.toBeInTheDocument();
   });
@@ -308,9 +308,9 @@ describe('상품 관리 v2 화면', () => {
 });
 
 it('API 이미지 업로드는 서버 URL을 보존하고 실패 시 이전 이미지를 유지한다', async () => {
-  const service = createMockLandingV2Service('store-only');
+  const service = createMockSellerHomeService('store-only');
   const upload = vi.spyOn(service, 'uploadProductImage').mockResolvedValueOnce('/api/v1/images/uploaded');
-  render(<SalesManagementV2Provider service={service}><ProductsPage form /></SalesManagementV2Provider>);
+  render(<SellerProvider service={service}><ProductsPage form /></SellerProvider>);
   const image = await screen.findByLabelText('상품 이미지 선택');
   expect(image).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp');
   expect(image).toHaveAccessibleDescription('JPEG,PNG,WebP / 10MB 이하');

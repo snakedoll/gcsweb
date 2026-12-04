@@ -1,17 +1,17 @@
 'use client';
 
-import { salesApiErrorMessage } from '@/lib/services/seller-store-api-service';
+import { sellerApiErrorMessage } from '@/lib/services/seller-store-api-service';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Button from '@/components/ui/button/Button';
 import Modal from '@/components/ui/common/Modal';
-import type { SalesManagementLandingV2Service } from '@/lib/services/seller-service';
+import type { SellerHomeService } from '@/lib/services/seller-service';
 import type { SalesProduct, SellerLandingSummary, VisitorOrderQr } from '@/types/seller';
 import { sellerRoutes } from '@/lib/routes';
 import VisitorQrDialog, { LandingDialog } from './VisitorQrDialog';
 import { PREPARING_MESSAGES } from './preparing';
-import { useSalesManagementV2Service } from './SalesManagementV2Provider';
+import { useSellerService } from './SellerProvider';
 import styles from './landing.module.css';
 import { truncate } from './truncate';
 
@@ -35,14 +35,14 @@ function LandingFrame({ children }: { children: ReactNode }) {
   </div>;
 }
 
-export function LandingV2Loading() {
+export function SellerHomeLoading() {
   return <LandingFrame><div role="status" aria-label="판매 관리 정보를 불러오는 중" className={styles.skeleton}>
     <div /><div /><div /><span className="sr-only">판매 관리 정보를 불러오는 중</span>
   </div></LandingFrame>;
 }
 
-export default function SalesManagementLandingV2({ service: providedService }: { service?: SalesManagementLandingV2Service }) {
-  const sharedService = useSalesManagementV2Service();
+export default function SellerHome({ service: providedService }: { service?: SellerHomeService }) {
+  const sharedService = useSellerService();
   const [service] = useState(() => {
     const resolved = providedService ?? sharedService;
     if (!resolved) throw new Error('판매 관리 v2 Provider가 필요합니다.');
@@ -105,7 +105,7 @@ export default function SalesManagementLandingV2({ service: providedService }: {
     try {
       setSummary(await service.deleteProduct(deleting.id));
       setDeleting(null);
-    } catch (error) { setDeleteError(salesApiErrorMessage(error, '상품을 삭제하지 못했어요. 다시 시도해주세요.')); }
+    } catch (error) { setDeleteError(sellerApiErrorMessage(error, '상품을 삭제하지 못했어요. 다시 시도해주세요.')); }
     finally { setDeletePending(false); }
   }
   function moveProducts(direction: -1 | 1) {
@@ -121,7 +121,7 @@ export default function SalesManagementLandingV2({ service: providedService }: {
     <h2>{error}</h2><p>잠시 후 다시 시도해주세요.</p>
     <Link className={styles.registerLink} href={sellerRoutes.home}>다시 불러오기</Link>
   </section></LandingFrame>;
-  if (!summary) return <LandingV2Loading />;
+  if (!summary) return <SellerHomeLoading />;
 
   return <LandingFrame>
     <section aria-label="상점 정보" className={styles.overview}>
