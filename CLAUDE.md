@@ -146,7 +146,8 @@ Next.js 14 App Router 풀스택. 프론트와 백엔드가 한 저장소에 있�
 - 주문번호: `OrderNumber` 테이블(Order 1:1, 상점·KST 일자별 `orderNo` 1부터). /shop 주문도 플레이스홀더 상점의 OrderNumber를 쓴다. 옛 11자리 `orderCode` 규칙은 폐기됨.
 - 결제: PortOne V2, paymentId = `Order.id`. 재고 차감은 결제 확정 트랜잭션(`lib/qrshop/payment-confirm.ts`, verify·웹훅 공용, 멱등). 결제 후 재고 부족이면 전액 환불 + `CANCELED`(`STOCK_SHORTAGE`).
 - 방문객 식별: 주문별 게스트 토큰(헤더 `X-Guest-Token`).
-- 판매이력 = 결제완료(PAID) 주문 기준(`lib/qrshop/sales-history.ts`). 판매이력이 있는 상품·상점은 삭제 불가.
+- 판매이력 = 결제완료(PAID) 주문 + 판매자가 환불한 주문(`SELLER_REFUND`) 기준, 품절 자동 환불은 제외(`lib/qrshop/sales-history.ts`). 판매이력이 있는 상품·상점은 삭제 불가.
+- 상품이 0개인 카테고리는 상품 등록·수정·삭제 때 함께 지운다(`deleteEmptyCategories`).
 
 ### 도메인 문서
 
