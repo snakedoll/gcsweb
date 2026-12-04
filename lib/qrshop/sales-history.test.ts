@@ -3,7 +3,19 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/db', () => ({ prisma: { orderItem: { findFirst: vi.fn(), findMany: vi.fn() } } }));
 
 import { ORDER_PAYMENT_STATUS } from '@/lib/order-status';
-import { findPaidSoldProductIds, hasProductPaidSale, hasStorePaidSale } from './sales-history';
+import { findPaidSoldProductIds, hasProductPaidSale, hasStorePaidSale, soldOrder } from './sales-history';
+import { CANCEL_REASON_SELLER_REFUND } from './sales-orders';
+import { CANCEL_REASON_STOCK_SHORTAGE } from './payment-confirm';
+
+describe('soldOrder', () => {
+  it('결제완료와 판매자 환불은 넣고 품절 자동 환불은 넣지 않는다', () => {
+    expect(soldOrder.OR).toEqual([
+      { paymentStatus: ORDER_PAYMENT_STATUS.PAID },
+      { paymentStatus: ORDER_PAYMENT_STATUS.CANCELED, cancelReason: CANCEL_REASON_SELLER_REFUND },
+    ]);
+    expect(JSON.stringify(soldOrder)).not.toContain(CANCEL_REASON_STOCK_SHORTAGE);
+  });
+});
 
 const client = (found: boolean) => {
   const findFirst = vi.fn().mockResolvedValue(found ? { id: 'oi1' } : null);
@@ -19,7 +31,7 @@ describe('hasProductPaidSale', () => {
   it('상품 기준으로 결제완료 항목을 조회한다', async () => {
     const { client: c, findFirst } = client(true);
     expect(await hasProductPaidSale('p1', c)).toBe(true);
-    expect(findFirst.mock.calls[0][0].where).toEqual({ onsiteProductId: 'p1', order: { paymentStatus: ORDER_PAYMENT_STATUS.PAID } });
+    expect(findFirst.mock.calls[0][0].where).toEqual({ onsiteProductId: 'p1', order: soldOrder });
   });
 
   it('없으면 false', async () => {
@@ -32,7 +44,7 @@ describe('hasStorePaidSale', () => {
     const findFirst = vi.fn().mockResolvedValueOnce({ id: 'oi1' });
     expect(await hasStorePaidSale('s1', { orderItem: { findFirst } } as never)).toBe(true);
     expect(findFirst.mock.calls[0][0].where).toEqual({
-      order: { paymentStatus: ORDER_PAYMENT_STATUS.PAID, orderNumber: { storeId: 's1' } },
+      order: { ...soldOrder, orderNumber: { storeId: 's1' } },
     });
   });
 
@@ -41,7 +53,7 @@ describe('hasStorePaidSale', () => {
     expect(await hasStorePaidSale('s1', { orderItem: { findFirst } } as never)).toBe(true);
     expect(findFirst.mock.calls[1][0].where).toEqual({
       onsiteProduct: { storeId: 's1' },
-      order: { paymentStatus: ORDER_PAYMENT_STATUS.PAID },
+      order: soldOrder,
     });
   });
 
@@ -62,7 +74,7 @@ describe('findPaidSoldProductIds', () => {
     const { client: c, findMany } = listClient([{ onsiteProductId: 'p2' }, { onsiteProductId: null }]);
     expect(await findPaidSoldProductIds(['p1', 'p2'], c)).toEqual(new Set(['p2']));
     expect(findMany.mock.calls[0][0]).toMatchObject({
-      where: { onsiteProductId: { in: ['p1', 'p2'] }, order: { paymentStatus: ORDER_PAYMENT_STATUS.PAID } },
+      where: { onsiteProductId: { in: ['p1', 'p2'] }, order: soldOrder },
       distinct: ['onsiteProductId'],
     });
   });
