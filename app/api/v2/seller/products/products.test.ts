@@ -3,14 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '@/lib/db';
 import { findPaidSoldProductIds, hasProductPaidSale } from '@/lib/qrshop/sales-history';
 import { getSellerContext } from '@/lib/seller/store';
-import { GET } from './route';
+import { GET, POST } from './route';
 import { DELETE } from './[onsiteProductId]/route';
 
 vi.mock('@/lib/seller/store', () => ({ getSellerContext: vi.fn() }));
 vi.mock('@/lib/qrshop/sales-history', () => ({ hasProductPaidSale: vi.fn(), findPaidSoldProductIds: vi.fn() }));
 vi.mock('@/lib/db', () => ({
   prisma: {
-    onsiteProduct: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), delete: vi.fn() },
+    onsiteProduct: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), delete: vi.fn(), create: vi.fn(), aggregate: vi.fn() },
+    onsiteProductCategory: { deleteMany: vi.fn() },
     $transaction: vi.fn(),
   },
 }));
@@ -20,10 +21,11 @@ const context = getSellerContext as unknown as Fn;
 const paidSale = hasProductPaidSale as unknown as Fn;
 const soldIds = findPaidSoldProductIds as unknown as Fn;
 const product = prisma.onsiteProduct as unknown as Record<
-  'findMany' | 'findFirst' | 'count' | 'delete',
+  'findMany' | 'findFirst' | 'count' | 'delete' | 'create' | 'aggregate',
   Fn
 >;
 const transaction = prisma.$transaction as unknown as Fn;
+const categoryDeleteMany = prisma.onsiteProductCategory.deleteMany as unknown as Fn;
 
 const STORE = { storeId: 's1', name: '상점', storeSlug: 'shop', imageUrl: null };
 
@@ -157,6 +159,7 @@ describe('DELETE /api/v2/seller/products/{onsiteProductId}', () => {
     expect(res.status).toBe(409);
     expect((await res.json()).code).toBe('PRODUCT_HAS_SALES');
     expect(product.delete).not.toHaveBeenCalled();
+    expect(categoryDeleteMany).not.toHaveBeenCalled();
   });
 
   it('판매이력이 없으면 삭제하고 productId 를 돌려준다', async () => {
@@ -168,5 +171,23 @@ describe('DELETE /api/v2/seller/products/{onsiteProductId}', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: 'success', data: { productId: 'p1' } });
     expect(product.delete).toHaveBeenCalledWith({ where: { productId: 'p1' } });
+    expect(categoryDeleteMany).toHaveBeenCalledWith({ where: { storeId: 's1', products: { none: {} } } });
+  });
+});
+
+describe('POST /api/v2/seller/products', () => {
+  it('등록한 뒤 상품이 0개인 카테고리를 같은 트랜잭션에서 지운다', async () => {
+    product.aggregate.mockResolvedValue({ _max: { exposureOrder: null } });
+    product.create.mockResolvedValue(row('p9'));
+
+    const res = await POST(
+      new Request('http://localhost/api', {
+        method: 'POST',
+        body: JSON.stringify({ name: '엽서', price: 1000, hasOption: false, totalStock: 3 }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(categoryDeleteMany).toHaveBeenCalledWith({ where: { storeId: 's1', products: { none: {} } } });
+    expect(categoryDeleteMany.mock.invocationCallOrder[0]).toBeGreaterThan(product.create.mock.invocationCallOrder[0]);
   });
 });

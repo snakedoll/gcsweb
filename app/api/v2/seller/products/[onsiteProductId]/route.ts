@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { apiError, apiErrors, apiSuccess } from '@/lib/api-response';
-import { nextProductOrder } from '@/lib/qrshop/pos-exposure';
+import { deleteEmptyCategories, nextProductOrder } from '@/lib/qrshop/pos-exposure';
 import { planOptionChanges, type ExistingOption, type OptionPlan } from '@/lib/qrshop/product-options';
 import { hasProductPaidSale } from '@/lib/qrshop/sales-history';
 import { getSellerContext } from '@/lib/seller/store';
@@ -171,7 +171,7 @@ type PatchOutcome =
 /**
  * 상품 수정.
  *
- * 판매 이력이 있는 상품(결제완료 주문에 팔린 상품, 목록의 hasSalesHistory=true)은
+ * 판매 이력이 있는 상품(목록의 hasSalesHistory=true, 기준은 lib/qrshop/sales-history.ts)은
  * - 가격(price)과 옵션 추가금을 바꿀 수 없다(409 PRODUCT_PRICE_LOCKED).
  *   마감 직전 할인은 상품 가격 수정이 아니라 현장 포스 할인으로 한다(1106 기획회의 결정).
  * - 옵션을 지울 수 없다(409 PRODUCT_OPTION_DELETE_LOCKED). 옵션 사용 해제도 옵션 삭제다.
@@ -262,6 +262,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         },
         select: PRODUCT_SELECT,
       });
+      await deleteEmptyCategories(tx, storeId);
       return { kind: 'updated', product };
     });
 
@@ -287,9 +288,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
  * 상품 삭제.
  *
  * 하드 삭제다(디자인 문구: "삭제된 상품은 다시 복구할 수 없습니다").
- * 결제완료 주문에 팔린 상품(목록의 hasSalesHistory=true)은 삭제 버튼이 감춰지는 상품이라,
+ * 판매 이력이 있는 상품(목록의 hasSalesHistory=true)은 삭제 버튼이 감춰지는 상품이라,
  * 직접 호출해도 409 PRODUCT_HAS_SALES 로 거부한다.
- * 미결제 주문뿐인 상품은 지워지고, 그 OrderItem 은 onDelete: SetNull 이라 남되 상품 참조만 끊긴다.
+ * 판매 이력이 없는 상품은 지워지고, 그 OrderItem 은 onDelete: SetNull 이라 남되 상품 참조만 끊긴다.
+ * 지운 뒤 상품이 0개가 된 카테고리도 함께 지운다.
  */
 export async function DELETE(_request: Request, { params }: RouteContext) {
   try {
@@ -297,13 +299,15 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
     if (!context.ok) return apiErrors.unauthorized();
     if (!context.store) return apiErrors.notFound('상품을 찾을 수 없습니다.');
 
-    const existing = await findOwnedProduct(context.store.storeId, params.onsiteProductId);
+    const storeId = context.store.storeId;
+    const existing = await findOwnedProduct(storeId, params.onsiteProductId);
     if (!existing) return apiErrors.notFound('상품을 찾을 수 없습니다.');
 
     // 판매이력 확인과 삭제를 한 트랜잭션에 둬서 그 사이에 결제가 끼어드는 틈을 줄인다.
     const blocked = await prisma.$transaction(async (tx) => {
       if (await hasProductPaidSale(params.onsiteProductId, tx)) return true;
       await tx.onsiteProduct.delete({ where: { productId: params.onsiteProductId } });
+      await deleteEmptyCategories(tx, storeId);
       return false;
     });
     if (blocked) return apiError(409, 'PRODUCT_HAS_SALES', '판매 이력이 있는 상품');
