@@ -35,7 +35,7 @@ const submit = () => {
   fireEvent.click(screen.getByRole('button', { name: '결제하기' }));
 };
 
-beforeEach(() => { sessionStorage.clear(); navigation.query = '?storeSlug=shop1234'; vi.clearAllMocks(); });
+beforeEach(() => { sessionStorage.clear(); vi.clearAllMocks(); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('QRshop 실제 카탈로그 경계', () => {
@@ -87,7 +87,7 @@ describe('QRshop 실제 카탈로그 경계', () => {
     ] }] };
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(response()).mockResolvedValueOnce(response(changed)));
     const createOrder = vi.spyOn(qrshopMockService, 'createOrder');
-    render(<QrshopOrderClient />);
+    render(<QrshopOrderClient storeSlug="shop1234" />);
     await chooseOptions();
     const rows = within(screen.getByRole('list', { name: '선택 상품 목록' })).getAllByRole('listitem');
     fireEvent.click(within(rows[0]).getByRole('button', { name: '티셔츠 수량 증가' }));
@@ -109,7 +109,7 @@ describe('QRshop 실제 카탈로그 경계', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
       status: 'error', code: 'NOT_FOUND', message: '존재하지 않는 상점',
     }), { status: 404 })));
-    render(<QrshopOrderClient />);
+    render(<QrshopOrderClient storeSlug="shop1234" />);
     expect(await screen.findByRole('heading', { name: '존재하지 않는 상점입니다.' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '다시 시도' })).not.toBeInTheDocument();
   });
@@ -120,7 +120,7 @@ describe('QRshop 실제 카탈로그 경계', () => {
       .mockResolvedValueOnce(response()).mockResolvedValueOnce(response()).mockResolvedValueOnce(response({ orderId: 'api-order', orderNo: '100', paymentAmount: 5100, guestToken: 'private-token', payment: { storeId: 'ps1', channelKey: 'ch1', orderName: '티셔츠' } }));
     vi.stubGlobal('fetch', fetcher);
     const createOrder = vi.spyOn(qrshopMockService, 'createOrder');
-    render(<QrshopOrderClient />);
+    render(<QrshopOrderClient storeSlug="shop1234" />);
     expect(await screen.findByRole('heading', { name: '상품을 불러올 수 없습니다' })).toBeInTheDocument();
     expect(screen.getByText('서버 오류')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '무슨무슨 키링 BLACK ORANGE 담기' })).not.toBeInTheDocument();
@@ -137,7 +137,7 @@ describe('QRshop 실제 카탈로그 경계', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({
       store: { ...catalog.store, isOpen: false }, categories: [], products: [],
     })));
-    render(<QrshopOrderClient />);
+    render(<QrshopOrderClient storeSlug="shop1234" />);
 
     expect(await screen.findByText('상점이 아직 오픈되지 않았어요!')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '결제하기' })).not.toBeInTheDocument();
@@ -148,7 +148,7 @@ describe('QRshop 실제 카탈로그 경계', () => {
       { status: 'error', code: 'STORE_CLOSED', message: '상점 준비중' }, { status: 409 },
     ));
     vi.stubGlobal('fetch', fetcher);
-    render(<QrshopOrderClient />);
+    render(<QrshopOrderClient storeSlug="shop1234" />);
     fireEvent.click(await screen.findByRole('button', { name: '티셔츠 담기' }));
     submit();
 
@@ -160,7 +160,7 @@ describe('QRshop 실제 카탈로그 경계', () => {
   it('재조회 실패 시 선택을 유지하고 Mock 주문을 만들지 않는다', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(response()).mockRejectedValueOnce(new Error('네트워크 오류')));
     const createOrder = vi.spyOn(qrshopMockService, 'createOrder');
-    render(<QrshopOrderClient />);
+    render(<QrshopOrderClient storeSlug="shop1234" />);
     fireEvent.click(await screen.findByRole('button', { name: '티셔츠 담기' }));
     submit();
     expect(await screen.findByRole('alert')).toHaveTextContent('네트워크 오류');
@@ -174,12 +174,11 @@ describe('QRshop 실제 카탈로그 경계', () => {
     const next = { ...catalog, store: { storeId: 's2', name: '다음 상점', storeSlug: 'next1234' } };
     const fetcher = vi.fn().mockResolvedValueOnce(response()).mockReturnValueOnce(pending).mockResolvedValueOnce(response(next));
     vi.stubGlobal('fetch', fetcher);
-    const view = render(<QrshopOrderClient />);
+    const view = render(<QrshopOrderClient storeSlug="shop1234" />);
     fireEvent.click(await screen.findByRole('button', { name: '티셔츠 담기' }));
     submit();
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
-    navigation.query = '?storeSlug=next1234';
-    view.rerender(<QrshopOrderClient />);
+    view.rerender(<QrshopOrderClient storeSlug="next1234" />);
     await screen.findByRole('heading', { name: '다음 상점' });
     await act(async () => { resolveRefresh(response()); });
     expect(screen.getByRole('heading', { name: '다음 상점' })).toBeInTheDocument();

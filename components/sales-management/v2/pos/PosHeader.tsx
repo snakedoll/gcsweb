@@ -11,8 +11,9 @@ import PosStaffPanel from './PosStaffPanel';
 import styles from './pos.module.css';
 
 const assets = '/assets/sales-management/v2/pos';
-const titles = { pos: '현장 포스', orders: '전체 주문 조회', board: '주문서 보드' };
-type PosHeaderPage = keyof typeof titles;
+export const operationalTitles = { pos: '현장 포스', orders: '전체 주문 조회', board: '주문서 보드' };
+const titles = operationalTitles;
+type PosHeaderPage = keyof typeof operationalTitles;
 const helpDisplayMs = 4000;
 const shownHelpAccounts = new Set<string>();
 
@@ -106,10 +107,6 @@ export default function PosHeader({ pending = false, initialHelp = true, page = 
         <nav id="pos-navigation" aria-label="현장 운영 화면" className={styles.menu} hidden={!menuOpen}>
           {page !== 'pos' && <Link href={withOperationalStore(sellerRoutes.pos, storeSlug)} onClick={() => setMenuOpen(false)}>{titles.pos}</Link>}
           <Link href={withOperationalStore(sellerRoutes.orders, storeSlug)} aria-current={page === 'orders' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{titles.orders}</Link>
-          {page === 'orders' && session?.role !== 'STAFF' && <>
-            <Link href={sellerRoutes.home}>판매 관리 홈</Link>
-            <Link href={sellerRoutes.products}>상품 관리</Link>
-          </>}
         </nav>
       </div>
       <div className={styles.headerActions}>

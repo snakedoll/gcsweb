@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { createQrshopApiService, QrshopApiError } from '@/lib/services/qrshop-api-service';
 import { rememberCheckoutCart, takeRefundCart } from '@/lib/qrshop/payment-session';
 import { qrshopRoutes } from '@/lib/routes';
@@ -18,10 +18,8 @@ import QrshopOrderNumberBanner from './QrshopOrderNumberBanner';
 
 type CatalogState = { status: 'loading' | 'ready' | 'error' | 'not-found'; products: QrshopProduct[]; storeStatus?: QrshopCatalogResult['storeStatus']; store?: QrshopCatalogResult['store']; categories?: QrshopCatalogResult['categories']; message?: string };
 
-export default function QrshopOrderClient({ storeSlug: routeStoreSlug }: { storeSlug?: string } = {}) {
+export default function QrshopOrderClient({ storeSlug }: { storeSlug: string }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const storeSlug = routeStoreSlug ?? searchParams.get('storeSlug') ?? '';
   const service = useMemo(() => createQrshopApiService(storeSlug), [storeSlug]);
   const [catalog, setCatalog] = useState<CatalogState>({ status: 'loading', products: [] });
   const [selectedCategory, setSelectedCategory] = useState('all');

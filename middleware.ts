@@ -1,13 +1,9 @@
 import { getToken } from 'next-auth/jwt';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { legacyRedirect } from '@/lib/legacy-routes';
 
 export async function middleware(request: NextRequest) {
-  const { pathname, searchParams } = request.nextUrl;
-  const legacy = legacyRedirect(pathname, searchParams);
-  if (legacy) return NextResponse.redirect(new URL(legacy, request.url), 308);
-
+  const { pathname } = request.nextUrl;
   const isSeller = pathname === '/seller' || pathname.startsWith('/seller/');
   if (!isSeller && !pathname.startsWith('/admin')) {
     return NextResponse.next();
@@ -29,5 +25,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/seller/:path*', '/sales-management/:path*', '/QRshop/:path*'],
+  matcher: ['/admin/:path*', '/seller/:path*'],
 };

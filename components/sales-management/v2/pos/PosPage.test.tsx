@@ -9,9 +9,9 @@ import { useState } from 'react';
 import PosPageBase from './PosPage';
 import PosProvider from './PosProvider';
 
-function PosPage({ service, accountId }: { service: PosService; accountId?: string }) {
+function PosPage({ service, accountId, role }: { service: PosService; accountId?: string; role?: 'OWNER' | 'STAFF' }) {
   const [staffService] = useState(() => createMockPosStaffService());
-  return <PosProvider service={service} staffService={staffService}><PosPageBase service={service} accountId={accountId} /></PosProvider>;
+  return <PosProvider service={service} staffService={staffService} role={role}><PosPageBase service={service} accountId={accountId} /></PosProvider>;
 }
 
 beforeEach(() => {
@@ -272,5 +272,12 @@ describe('POS 기본 화면', () => {
     expect(await screen.findByText('노출 중인 상품이 없습니다.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '상품 관리로 이동' })).toHaveAttribute('href', '/seller/products');
     expect(screen.getByRole('button', { name: '결제완료' })).toBeDisabled();
+  });
+
+  it('직원에게는 상품이 없을 때 상품 관리 링크를 보여 주지 않는다', async () => {
+    const { service } = setup(true);
+    render(<PosPage service={service} role="STAFF" />);
+    expect(await screen.findByText('노출 중인 상품이 없습니다.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '상품 관리로 이동' })).not.toBeInTheDocument();
   });
 });

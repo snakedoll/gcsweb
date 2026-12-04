@@ -1,8 +1,10 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import Link from 'next/link';
+import Button from '@/components/ui/button/Button';
 import PosProvider from './pos/PosProvider';
+import { operationalTitles } from './pos/PosHeader';
+import SellerStateView from './SellerStateView';
 import { createPosApiService } from '@/lib/services/pos-api-service';
 import { createOrdersApiService } from '@/lib/services/orders-api-service';
 import { createPosStaffApiService, getOperationalStoreRole } from '@/lib/services/pos-staff-api-service';
@@ -23,7 +25,8 @@ export default function SalesManagementV2Provider({ children, service }: { child
   const storeSlug = searchParams.get('storeSlug') ?? undefined;
 
   return <ServiceContext.Provider value={activeService}>
-    {operational ? <OperationalApiProvider key={storeSlug === undefined ? 'owner' : `store:${storeSlug}`} storeSlug={storeSlug}>
+    {operational ? <OperationalApiProvider key={storeSlug === undefined ? 'owner' : `store:${storeSlug}`} storeSlug={storeSlug}
+      title={pathname === sellerRoutes.orders ? operationalTitles.orders : operationalTitles.pos}>
       {children}
     </OperationalApiProvider> : children}
   </ServiceContext.Provider>;
@@ -31,7 +34,7 @@ export default function SalesManagementV2Provider({ children, service }: { child
 
 type OperationalAccess = Awaited<ReturnType<typeof getOperationalStoreRole>>;
 
-function OperationalApiProvider({ children, storeSlug }: { children: ReactNode; storeSlug?: string }) {
+function OperationalApiProvider({ children, storeSlug, title }: { children: ReactNode; storeSlug?: string; title: string }) {
   const [access, setAccess] = useState<OperationalAccess | undefined>(undefined);
   const [loadError, setLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -44,12 +47,11 @@ function OperationalApiProvider({ children, storeSlug }: { children: ReactNode; 
     return () => { active = false; };
   }, [storeSlug, retry]);
 
-  if (loadError) return <main><p role="alert">현장 운영 권한을 확인하지 못했어요.</p>
-    <button type="button" onClick={() => setRetry(attempt => attempt + 1)}>다시 확인</button>
-    <Link href={sellerRoutes.home}>판매 관리 홈으로</Link></main>;
-  if (access === undefined) return <p role="status">현장 운영 권한을 확인하는 중입니다.</p>;
-  if (!access) return <main><p role="status">현장 운영 권한이 있는 상점을 찾을 수 없어요.</p>
-    <Link href={sellerRoutes.home}>판매 관리 홈으로</Link></main>;
+  if (loadError) return <SellerStateView title={title} message="현장 운영 권한을 확인하지 못했습니다." alert>
+    <Button type="button" color="white" size="s" onClick={() => setRetry(attempt => attempt + 1)}>다시 확인</Button>
+  </SellerStateView>;
+  if (access === undefined) return <SellerStateView title={title} message="현장 운영 권한을 확인하는 중입니다." />;
+  if (!access) return <SellerStateView title={title} message="현장 운영 권한이 있는 상점이 없습니다." />;
 
   return <AuthorizedOperationalProvider role={access.role} storeId={access.store.storeId} storeSlug={storeSlug}>
     {children}
