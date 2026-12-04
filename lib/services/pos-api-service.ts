@@ -3,7 +3,7 @@ import {
   type PosReceipt, type PosService, type PosUnavailableItem,
 } from './pos-service';
 import { createPosCatalogApiService } from './pos-catalog-api-service';
-import { requestSalesApi, StoreApiError, withOperationalStore } from './sales-management-api-client';
+import { requestSellerApi, StoreApiError, withOperationalStore } from './seller-api-client';
 
 export function createPosApiService(storeSlug?: string, storeId?: string): PosService {
   const requests = new Map<string, string>();
@@ -19,7 +19,7 @@ export function createPosApiService(storeSlug?: string, storeId?: string): PosSe
     const clientRequestId = requests.get(signature) ?? crypto.randomUUID();
     requests.set(signature, clientRequestId);
     try {
-      const receipt = await requestSalesApi<PosReceipt>(withOperationalStore('/pos/orders', storeSlug), {
+      const receipt = await requestSellerApi<PosReceipt>(withOperationalStore('/pos/orders', storeSlug), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ clientRequestId, items, paymentMethod }),
       });

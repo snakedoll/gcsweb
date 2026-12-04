@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ApiStaffInvitePage } from '@/components/staff-invite/StaffInvitePage';
+import { ApiStaffInvitePage } from '@/components/seller/staff-invite/StaffInvitePage';
 
 export const metadata: Metadata = {
   title: '직원 등록 요청 | GCS',

@@ -1,5 +1,5 @@
-import { LandingV2Loading } from '@/components/sales-management/v2/SalesManagementLandingV2';
+import { SellerHomeLoading } from '@/components/seller/SellerHome';
 
 export default function Loading() {
-  return <LandingV2Loading />;
+  return <SellerHomeLoading />;
 }

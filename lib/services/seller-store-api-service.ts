@@ -1,0 +1,160 @@
+import { requestSellerApi as request, StoreApiError } from './seller-api-client';
+export { StoreApiError } from './seller-api-client';
+import type { SellerService } from './seller-service';
+import type { SalesProduct, SalesStore } from '@/types/seller';
+
+// Contract: app/api/v2/seller/{store,home,products,categories} and app/api/v1/images.
+type StoreResponse = { storeId: string; name: string; storeSlug: string; storeUrl: string; hasSalesHistory?: boolean };
+type CategoryResponse = { id: string; name: string };
+type ProductResponse = {
+  id: string; name: string; imageUrl: string | null; category: CategoryResponse | null;
+  price: number; totalStock: number; usesOptions: boolean; hasSalesHistory: boolean;
+  options: { id: string; name: string; surcharge: number; stock: number }[];
+};
+type ProductListResponse = { products: ProductResponse[]; total: number; hasNext: boolean };
+type SummaryResponse = {
+  store: { id: string; name: string; storeSlug: string; visitorOrderUrl: string } | null;
+  productCount: number; todayRevenue: number; todayOrderCount: number;
+};
+
+export function sellerApiErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof StoreApiError ? error.message : fallback;
+}
+
+export function createStoreApiService(): SellerService {
+  let currentStore: SalesStore | null | undefined;
+  let categories: CategoryResponse[] = [];
+  let newestProductId: string | null = null;
+  const mapStore = (data: StoreResponse): SalesStore => ({
+    id: data.storeId, name: data.name, storeIdentifier: data.storeSlug, visitorOrderUrl: data.storeUrl,
+    hasSalesHistory: data.hasSalesHistory ?? currentStore?.hasSalesHistory ?? false,
+  });
+  async function getStore() {
+    const data = await request<StoreResponse | null>('/store');
+    currentStore = data ? mapStore(data) : null;
+    return currentStore;
+  }
+  async function requireStore() {
+    const store = currentStore === undefined ? await getStore() : currentStore;
+    if (!store) throw new StoreApiError('NOT_FOUND', '상점 등록 후 이용해주세요.', 404);
+    return store;
+  }
+  const mapProduct = (product: ProductResponse, storeId: string): SalesProduct => ({
+    id: product.id, storeId, name: product.name, price: product.price,
+    imageUrl: product.imageUrl || undefined, category: product.category?.name ?? '',
+    stock: product.totalStock, hasSalesHistory: product.hasSalesHistory,
+    // Seller product responses are independent of POS exposure.
+    isVisible: true,
+    options: product.usesOptions ? product.options.map(option => ({
+      id: option.id, name: option.name, price: option.surcharge, stock: option.stock,
+    })) : [],
+  });
+  async function getSellerSummary() {
+    const [summary, store] = await Promise.all([request<SummaryResponse>('/home'), getStore()]);
+    const recent = summary.store && store
+      ? await request<ProductListResponse>('/products?page=1&pageSize=6') : null;
+    return {
+      store: summary.store ? store : null,
+      productCount: summary.productCount, todayRevenue: summary.todayRevenue, todaySalesCount: summary.todayOrderCount,
+      // These counts have no home contract and are not displayed.
+      orderCount: 0, lowStockCount: 0,
+      recentProducts: recent && store ? recent.products.map(product => mapProduct(product, store.id)) : [],
+    };
+  }
+  return {
+    getStore,
+    async checkStoreIdentifier(identifier) {
+      if (identifier === currentStore?.storeIdentifier) return true;
+      const data = await request<{ available: boolean }>(`/store/check-id?storeSlug=${encodeURIComponent(identifier)}`);
+      return data.available;
+    },
+    async saveStore(input) {
+      const previous = currentStore === undefined ? await getStore() : currentStore;
+      const data = await request<StoreResponse>('/store', {
+        method: previous ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: input.name.trim(), storeSlug: input.storeIdentifier }),
+      });
+      currentStore = mapStore(data);
+      return currentStore;
+    },
+    async deleteStore() {
+      await requireStore();
+      await request('/store', { method: 'DELETE' });
+      currentStore = null;
+    },
+    async getVisitorOrderQr() {
+      await requireStore();
+      const data = await request<{ storeUrl: string; svg: string }>('/store/qrcode');
+      return { imageUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(data.svg)}`, visitorOrderUrl: data.storeUrl };
+    },
+    getSellerSummary,
+    async getProducts() {
+      const store = currentStore === undefined ? await getStore() : currentStore;
+      if (!store) return { items: [], total: 0, newestProductId: null };
+      const items: SalesProduct[] = [];
+      let page = 1;
+      let result: ProductListResponse;
+      // Keep the existing local search/pagination UI, including products beyond the API's first page.
+      do {
+        result = await request<ProductListResponse>(`/products?page=${page++}&pageSize=100`);
+        items.push(...result.products.map(product => mapProduct(product, store.id)));
+      } while (result.hasNext);
+      return { items, total: result.total, newestProductId };
+    },
+    async getCategories() {
+      const data = await request<{ categories: CategoryResponse[] }>('/categories');
+      categories = data.categories;
+      return categories.map(category => category.name);
+    },
+    async createCategory(name) {
+      const value = name.trim();
+      const existing = categories.find(category => category.name === value);
+      if (existing) return existing.name;
+      const data = await request<{ category: CategoryResponse }>('/categories', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: value }),
+      });
+      categories = [...categories.filter(category => category.id !== data.category.id), data.category];
+      return data.category.name;
+    },
+    async saveProduct(input, id) {
+      const store = await requireStore();
+      if (input.storeId !== store.id) throw new StoreApiError('NOT_FOUND', '상점을 찾을 수 없어요. 다시 불러와주세요.', 404);
+      const categoryName = input.category.trim();
+      if (categoryName && !categories.some(category => category.name === categoryName)) {
+        await this.createCategory(categoryName);
+      }
+      const categoryId = categories.find(category => category.name === categoryName)?.id;
+      const data = await request<{ product: ProductResponse }>(id ? `/products/${encodeURIComponent(id)}` : '/products', {
+        method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: input.name.trim(), price: input.price, imageUrl: input.imageUrl ?? (id ? null : undefined),
+          categoryId: categoryId ?? (id ? null : undefined), hasOption: input.usesOptions,
+          ...(input.usesOptions ? {} : { totalStock: input.stock }),
+          options: input.usesOptions ? input.options.map(option => ({
+            ...(id && option.id ? { id: option.id } : {}),
+            name: option.name.trim(), surcharge: option.price, stock: option.stock,
+          })) : [],
+        }),
+      });
+      if (!id) newestProductId = data.product.id;
+      return mapProduct(data.product, store.id);
+    },
+    async deleteProduct(id) {
+      await request(`/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (newestProductId === id) newestProductId = null;
+      return getSellerSummary();
+    },
+    async uploadProductImage(file) {
+      if (!file.size || file.size > 10 * 1024 * 1024 ||
+          !['image/jpeg', 'image/png', 'image/webp'].includes(file.type.toLowerCase()) ||
+          !/\.(jpe?g|png|webp)$/i.test(file.name)) {
+        throw new Error('JPEG, PNG, WebP 이미지 파일을 10MB 이하로 선택해주세요.');
+      }
+      const body = new FormData();
+      body.set('usage', 'ONSITE_PRODUCT'); body.set('image', file);
+      const data = await request<{ imageUrl: string }>('', { method: 'POST', body }, '/api/v1/images');
+      return data.imageUrl;
+    },
+    async updateStoreImage() { throw new Error('현재 API 모드에서는 상점 이미지 연동을 지원하지 않아요.'); },
+  };
+}

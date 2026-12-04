@@ -1,5 +1,5 @@
 import type { QrshopCartLine } from '@/types/qrshop';
-import type { SalesProduct } from '@/types/sales-management';
+import type { SalesProduct } from '@/types/seller';
 
 export type PosPaymentMethod = 'card' | 'cash' | 'transfer';
 

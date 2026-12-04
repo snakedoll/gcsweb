@@ -1,9 +1,9 @@
-import type { SalesManagementV2Service } from '@/lib/services/sales-management-service';
+import type { SellerService } from '@/lib/services/seller-service';
 import { copyPosExposure, createPosLine, getPosStock, posLineDiscount, posLineKey, posLineSubtotal, PosStockChangedError, reconcilePosExposure, type PosCartLine, type PosExposure, type PosProduct, type PosReceipt, type PosService } from '@/lib/services/pos-service';
-import type { SalesProduct } from '@/types/sales-management';
+import type { SalesProduct } from '@/types/seller';
 
 // Reuse the v2 catalog. Sales and stock deductions belong to this POS session only.
-export function createMockPosService(source: Pick<SalesManagementV2Service, 'getProducts'> & Partial<Pick<SalesManagementV2Service, 'getCategories'>>): PosService {
+export function createMockPosService(source: Pick<SellerService, 'getProducts'> & Partial<Pick<SellerService, 'getCategories'>>): PosService {
   const sold = new Map<string, number>();
   const receipts: PosReceipt[] = [];
   let exposure: PosExposure | null = null;

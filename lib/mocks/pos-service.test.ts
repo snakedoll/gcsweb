@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createPosLine } from '@/lib/services/pos-service';
-import type { SalesProduct } from '@/types/sales-management';
+import type { SalesProduct } from '@/types/seller';
 import { createMockPosService } from './pos-service';
 
 function setup() {
