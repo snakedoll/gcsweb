@@ -27,7 +27,7 @@ export interface SellerService extends SellerHomeService {
   checkStoreIdentifier(identifier: string): Promise<boolean>;
   saveStore(input: StoreFormInput): Promise<SalesStore>;
   deleteStore(): Promise<void>;
-  getProducts(): Promise<ListResult<SalesProduct> & { newestProductId: string | null }>;
+  getProducts(): Promise<ListResult<SalesProduct>>;
   getCategories(): Promise<string[]>;
   uploadProductImage(file: File): Promise<string>;
   createCategory(name: string): Promise<string>;

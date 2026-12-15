@@ -42,7 +42,7 @@ describe('upstream 판매자 상품 API 계약', () => {
     respond({ products: [product], total: 2, hasNext: true });
     respond({ products: [{ ...product, id: 'second', usesOptions: false }], total: 2, hasNext: false });
     const result = await service.getProducts();
-    expect(result).toMatchObject({ total: 2, newestProductId: null, items: [
+    expect(result).toMatchObject({ total: 2, items: [
       { id: 'product-db', storeId: 'store-db', price: 1000, stock: 5, category: '가방류', hasSalesHistory: true, options: [{ id: 'option-db', price: 200, stock: 5 }] },
       { id: 'second', options: [] },
     ] });
@@ -50,7 +50,7 @@ describe('upstream 판매자 상품 API 계약', () => {
   });
   it('상점 미등록은 빈 목록이며 서버 실패를 빈 목록으로 바꾸지 않는다', async () => {
     const service = createStoreApiService(); respond(null);
-    expect(await service.getProducts()).toEqual({ items: [], total: 0, newestProductId: null });
+    expect(await service.getProducts()).toEqual({ items: [], total: 0 });
     const other = await ready();
     fetcher.mockRejectedValueOnce(new Error('offline'));
     await expect(other.getProducts()).rejects.toThrow('offline');
@@ -63,7 +63,7 @@ describe('upstream 판매자 상품 API 계약', () => {
     expect(fetcher).toHaveBeenLastCalledWith('/api/v2/seller/products', expect.objectContaining({ method: 'POST', body: JSON.stringify({
       name: '가방', price: 1000, categoryId: 'cat-db', hasOption: true, options: [{ name: '빨강', surcharge: 200, stock: 5 }],
     }) }));
-    respond({ products: [], total: 0, hasNext: false }); expect((await service.getProducts()).newestProductId).toBe('product-db');
+    respond({ products: [], total: 0, hasNext: false }); expect(await service.getProducts()).toEqual({ items: [], total: 0 });
   });
   it('새 카테고리를 생성하고 수정에 id를 쓰며 해제·옵션 제거는 null/[]로 보낸다', async () => {
     const service = await ready();

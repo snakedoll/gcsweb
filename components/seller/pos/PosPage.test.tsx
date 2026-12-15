@@ -21,7 +21,7 @@ beforeEach(() => {
     close: { configurable: true, value: function (this: HTMLDialogElement) { this.removeAttribute('open'); } },
   });
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); vi.unstubAllEnvs(); window.localStorage.clear(); });
+afterEach(() => { cleanup(); window.history.replaceState(null, '', '/'); vi.restoreAllMocks(); vi.useRealTimers(); vi.unstubAllEnvs(); window.localStorage.clear(); });
 
 function setup(empty = false) {
   const items: SalesProduct[] = empty ? [] : [
@@ -29,10 +29,10 @@ function setup(empty = false) {
     { id: 'keyring', storeId: 'store', name: '고양이 키링', category: '키링', price: 5000, stock: 3,
       options: [{ id: 'black', name: '검정', price: 1000, stock: 2 }, { id: 'white', name: '흰색', price: 0, stock: 1 }, { id: 'red', name: '빨강', price: 0, stock: 0 }], isVisible: true, hasSalesHistory: false },
     { id: 'soldout', storeId: 'store', name: '품절 엽서', category: '엽서', price: 3000, stock: 0, options: [], isVisible: true, hasSalesHistory: false },
-    { id: 'five', storeId: 'store', name: '재고 임계 상품', category: '엽서', price: 3000, stock: 5, options: [], isVisible: true, hasSalesHistory: false },
-    { id: 'six', storeId: 'store', name: '일반 재고 상품', category: '엽서', price: 3000, stock: 6, options: [], isVisible: true, hasSalesHistory: false },
+    { id: 'ten', storeId: 'store', name: '재고 임계 상품', category: '엽서', price: 3000, stock: 10, options: [], isVisible: true, hasSalesHistory: false },
+    { id: 'eleven', storeId: 'store', name: '일반 재고 상품', category: '엽서', price: 3000, stock: 11, options: [], isVisible: true, hasSalesHistory: false },
   ];
-  return { items, service: createMockPosService({ getProducts: async () => ({ items, total: items.length, newestProductId: null }) }) };
+  return { items, service: createMockPosService({ getProducts: async () => ({ items, total: items.length }) }) };
 }
 
 async function ready(service = setup().service, accountId?: string) {
@@ -45,12 +45,31 @@ const amount = () => screen.getByLabelText('결제 금액');
 const selected = () => screen.getByRole('list', { name: '선택 상품' });
 
 describe('POS 기본 화면', () => {
-  it('5개까지는 재고 부족으로 표시하고 6개와 품절을 구분한다', async () => {
+
+  it('URL의 카테고리 탭을 복원하고 전체 탭 선택 시 상점과 해시를 유지한다', async () => {
+    const params = new URLSearchParams({ storeSlug: 'staffshop', category: '키링' });
+    window.history.replaceState(null, '', `/seller/pos?${params}#catalog`);
     await ready();
-    const low = screen.getByRole('button', { name: '재고 임계 상품, 재고 5개' });
+    expect(screen.getByRole('button', { name: '키링' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: /부산 엽서,/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '전체' }));
+    expect(postcard()).toBeInTheDocument();
+    expect(window.location.search).toBe('?storeSlug=staffshop');
+    expect(window.location.hash).toBe('#catalog');
+
+    act(() => {
+      window.history.replaceState(null, '', '/seller/pos?category=unknown');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(screen.getByRole('button', { name: '전체' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('10개까지는 재고 부족으로 표시하고 11개와 품절을 구분한다', async () => {
+    await ready();
+    const low = screen.getByRole('button', { name: '재고 임계 상품, 재고 10개' });
     expect(low).toHaveAttribute('data-low-stock', 'true');
     expect(low).toBeEnabled();
-    expect(screen.getByRole('button', { name: '일반 재고 상품, 재고 6개' })).toHaveAttribute('data-low-stock', 'false');
+    expect(screen.getByRole('button', { name: '일반 재고 상품, 재고 11개' })).toHaveAttribute('data-low-stock', 'false');
     const soldOut = screen.getByRole('button', { name: '품절 엽서, 재고 0개, 품절' });
     expect(soldOut).toHaveAttribute('data-low-stock', 'false');
     expect(soldOut).toBeDisabled();
@@ -115,7 +134,7 @@ describe('POS 기본 화면', () => {
     const discount = screen.getByRole('button', { name: '할인' });
     expect(discount).toBeDisabled();
     fireEvent.click(postcard());
-    fireEvent.click(screen.getByRole('button', { name: '일반 재고 상품, 재고 6개' }));
+    fireEvent.click(screen.getByRole('button', { name: '일반 재고 상품, 재고 11개' }));
     fireEvent.click(discount);
     fireEvent.click(screen.getByRole('checkbox', { name: '부산 엽서 할인 선택' }));
     const input = screen.getByRole('textbox', { name: '할인 금액' });
@@ -140,7 +159,7 @@ describe('POS 기본 화면', () => {
   it('상품을 다시 누르거나 수량을 바꾸면 해당 줄 할인만 지운다', async () => {
     await ready();
     fireEvent.click(postcard());
-    const regular = screen.getByRole('button', { name: '일반 재고 상품, 재고 6개' });
+    const regular = screen.getByRole('button', { name: '일반 재고 상품, 재고 11개' });
     fireEvent.click(regular);
     fireEvent.click(screen.getByRole('button', { name: '할인' }));
     for (const choice of screen.getAllByRole('checkbox')) fireEvent.click(choice);
@@ -160,7 +179,7 @@ describe('POS 기본 화면', () => {
     const { items, service } = setup();
     await ready(service);
     fireEvent.click(postcard());
-    fireEvent.click(screen.getByRole('button', { name: '일반 재고 상품, 재고 6개' }));
+    fireEvent.click(screen.getByRole('button', { name: '일반 재고 상품, 재고 11개' }));
     fireEvent.click(screen.getByRole('button', { name: /고양이 키링, 재고/ }));
     fireEvent.click(screen.getByRole('button', { name: /검정/ }));
     fireEvent.keyDown(window, { key: 'Escape' });

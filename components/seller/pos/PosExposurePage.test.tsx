@@ -9,12 +9,12 @@ import PosProvider from './PosProvider';
 import PosExposurePage from './PosExposurePage';
 import PosPage from './PosPage';
 
-const navigation = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => navigation }));
-vi.mock('next/link', () => ({ default: ({ href, children, ...props }: { href: string; children: ReactNode }) =>
-  <a {...props} href={href} onClick={(event: MouseEvent) => { event.preventDefault(); navigation.push(href); }}>{children}</a> }));
+const navigation = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => navigation, useSearchParams: () => new URLSearchParams() }));
+vi.mock('next/link', () => ({ default: ({ href, children, replace, ...props }: { href: string; children: ReactNode; replace?: boolean }) =>
+  <a {...props} href={href} onClick={(event: MouseEvent) => { event.preventDefault(); (replace ? navigation.replace : navigation.push)(href); }}>{children}</a> }));
 afterEach(() => {
-  cleanup(); vi.restoreAllMocks(); navigation.push.mockReset();
+  cleanup(); window.history.replaceState(null, '', '/'); vi.restoreAllMocks(); navigation.push.mockReset(); navigation.replace.mockReset();
   window.sessionStorage.removeItem('gcsweb:pos:exposure-removal-hint');
 });
 
@@ -28,11 +28,12 @@ function setup() {
     { id: 'f', name: '여행 노트', category: '노트', isVisible: false, createdAt: '2025-02-12T00:00:00Z' },
     { id: 'g', name: '새 키링', category: '키링', isVisible: false },
   ].map(product => ({ storeId: 'store', price: 3000, stock: 2, options: [], hasSalesHistory: false, ...product }));
-  const source = { getProducts: async () => ({ items: products, total: products.length, newestProductId: null }), getCategories: async () => ['엽서', '키링', '노트'] };
+  const source = { getProducts: async () => ({ items: products, total: products.length }), getCategories: async () => ['엽서', '키링', '노트'] };
   const service = createMockPosService(source);
   function Routes() {
     const [path, setPath] = useState('/seller/pos/exposure');
     navigation.push.mockImplementation(setPath);
+    navigation.replace.mockImplementation(setPath);
     return path.endsWith('/exposure/add') ? <PosExposurePage key="add" mode="add" />
       : path.endsWith('/exposure') ? <PosExposurePage key="edit" mode="edit" /> : <PosPage />;
   }
@@ -43,6 +44,28 @@ const editReady = () => screen.findByRole('table', { name: '노출 상품 구성
 const posNames = () => within(screen.getByRole('list', { name: 'POS 상품 목록' })).getAllByRole('button').map(button => button.textContent);
 
 describe('POS 노출 편집/추가', () => {
+
+  it('노출 상품 추가 화면의 연도·카테고리·검색을 URL에서 복원한다', async () => {
+    const params = new URLSearchParams({ storeSlug: 'staffshop', year: '2025', category: '노트', q: '여행' });
+    window.history.replaceState(null, '', `/seller/pos/exposure/add?${params}#products`);
+    setup();
+    await editReady();
+    fireEvent.click(screen.getByRole('link', { name: '노출 상품 추가하기' }));
+    await screen.findByRole('table', { name: '미노출 상품 목록' });
+    expect(navigation.replace).toHaveBeenCalledWith('/seller/pos/exposure/add');
+    expect(screen.getByRole('button', { name: '2025 1' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('combobox', { name: '상품 카테고리' })).toHaveDisplayValue('노트');
+    expect(screen.getByRole('searchbox', { name: '상품 검색' })).toHaveValue('여행');
+    expect(screen.getByRole('checkbox', { name: '여행 노트 선택' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: '가죽 노트 선택' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '2026 1' }));
+    fireEvent.change(screen.getByRole('searchbox', { name: '상품 검색' }), { target: { value: '가죽' } });
+    expect(screen.getByRole('checkbox', { name: '가죽 노트 선택' })).toBeInTheDocument();
+    expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({ storeSlug: 'staffshop', year: '2026', category: '노트', q: '가죽' });
+    expect(window.location.hash).toBe('#products');
+  });
+
   it('저장 전 변경을 취소하면 원복되고 저장하면 순서·숨김·제거가 POS와 재진입에 반영된다', async () => {
     const { service, products } = setup();
     await editReady();
@@ -94,7 +117,7 @@ describe('POS 노출 편집/추가', () => {
     expect(screen.queryByRole('checkbox', { name: '여행 노트 선택' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('checkbox', { name: '현재 목록 전체 선택' }));
     fireEvent.click(screen.getByRole('button', { name: '전체 4' }));
-    fireEvent.change(screen.getByRole('combobox', { name: '상품 카테고리' }), { target: { value: '키링' } });
+    fireEvent.change(screen.getByRole('combobox', { name: '상품 카테고리' }), { target: { value: 'category:키링' } });
     fireEvent.click(screen.getByRole('checkbox', { name: '새 키링 선택' }));
     expect(screen.getByRole('status')).toHaveTextContent('2개 선택');
     fireEvent.click(screen.getByRole('button', { name: '선택 해제' }));

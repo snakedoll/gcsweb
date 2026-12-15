@@ -1,6 +1,4 @@
 .page { min-height: 100vh; background: var(--color-neutral-4); color: var(--color-neutral-10); }
-.header { height: 58px; display: flex; align-items: center; gap: 44px; padding: 15px 24px; box-shadow: 0 1px 2px #6351491a; }
-.header h1 { font-size: 17px; line-height: 25.5px; font-weight: 700; }
 .main { width: calc(100% - 64px); max-width: 1186px; margin: 0 auto; padding: 80px 0 64px; display: flex; flex-direction: column; gap: 32px; }
 .panel, .qrPanel { border-radius: 12px; background: var(--color-neutral-1); }
 .panel { padding: 58px 67px; }
@@ -61,7 +59,6 @@
   .qrRow { gap: 24px; }
 }
 @media (max-width: 767px) {
-  .header { gap: 24px; padding: 15px 16px; }
   .main { width: calc(100% - 32px); padding-top: 32px; gap: 24px; }
   .panel, .qrPanel { padding: 28px 20px; }
   .field label { font-size: 20px; }

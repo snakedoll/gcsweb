@@ -1,5 +1,9 @@
 'use client';
 
+import { dottedDate, sellerDate } from '../date';
+import SellerToast, { useToastTimeout } from '../SellerToast';
+import SellerMessage from '../SellerMessage';
+import SellerSearch from '../SellerSearch';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -13,10 +17,12 @@ import { usePosSession } from './PosProvider';
 import pageStyles from './pos.module.css';
 import styles from './exposure.module.css';
 import { sellerRoutes } from '@/lib/routes';
+import { replaceSellerQuery, useSellerQuery } from '../hooks/useSellerQuery';
 const assets = '/assets/seller/pos/exposure';
 const removalHintKey = 'gcsweb:pos:exposure-removal-hint';
 const categoryName = (name: string) => name || '미분류';
-const registeredDate = (product: PosProduct) => product.createdAt && /^\d{4}-\d{2}-\d{2}/.test(product.createdAt) ? product.createdAt.slice(0, 10) : null;
+const registeredDate = (product: PosProduct) =>
+  product.createdAt && Number.isFinite(Date.parse(product.createdAt)) ? sellerDate(product.createdAt) : null;
 
 function moved<T,>(items: T[], index: number, delta: number): T[] {
   const next = [...items];
@@ -37,9 +43,10 @@ export default function PosExposurePage({ mode }: { mode: 'edit' | 'add' }) {
   const explainedRemoval = useRef(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<{ text: string; duration: number } | null>(null);
-  const [year, setYear] = useState('all');
-  const [category, setCategory] = useState('all');
-  const [query, setQuery] = useState('');
+  const params = useSellerQuery();
+  const requestedYear = params.get('year');
+  const requestedCategory = params.get('category');
+  const query = params.get('q') ?? '';
   const [ascending, setAscending] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const selectAll = useRef<HTMLInputElement>(null);
@@ -62,8 +69,11 @@ export default function PosExposurePage({ mode }: { mode: 'edit' | 'add' }) {
   const assigned = new Set(groups.flatMap(group => group.productIds));
   const available = products?.filter(product => !assigned.has(product.id)) ?? [];
   const years = [...new Set(available.map(product => registeredDate(product)?.slice(0, 4)).filter((value): value is string => Boolean(value)))].sort().reverse();
-  const filtered = available.filter(product => (year === 'all' || registeredDate(product)?.startsWith(year)) &&
-    (category === 'all' || product.category === category) && product.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+  const categories = [...new Set(available.map(product => product.category))];
+  const year = requestedYear && years.includes(requestedYear) ? requestedYear : null;
+  const category = requestedCategory !== null && categories.includes(requestedCategory) ? requestedCategory : null;
+  const filtered = available.filter(product => (year === null || registeredDate(product)?.startsWith(year)) &&
+    (category === null || product.category === category) && product.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
     .sort((a, b) => (registeredDate(a) ?? '').localeCompare(registeredDate(b) ?? '') * (ascending ? 1 : -1));
   const allSelected = filtered.length > 0 && filtered.every(product => selected.includes(product.id));
   const selectedCount = available.filter(product => selected.includes(product.id)).length;
@@ -73,11 +83,7 @@ export default function PosExposurePage({ mode }: { mode: 'edit' | 'add' }) {
     if (selectAll.current) selectAll.current.indeterminate = !allSelected && filtered.some(product => selected.includes(product.id));
   }, [allSelected, filtered, selected]);
 
-  useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(null), notice.duration);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
+  useToastTimeout(notice, setNotice, notice?.duration);
 
   function update(next: PosExposure) { if (!saving.current) setDraft(next); }
   function announceRemoval(count: number) {
@@ -142,7 +148,7 @@ export default function PosExposurePage({ mode }: { mode: 'edit' | 'add' }) {
     try {
       await service.saveExposure(draft);
       setDraft(null);
-      router.push(withOperationalStore(sellerRoutes.pos, storeSlug));
+      router.replace(withOperationalStore(sellerRoutes.pos, storeSlug));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '저장하지 못했어요. 다시 시도해주세요.');
     } finally { saving.current = false; setPending(false); }
@@ -161,13 +167,12 @@ export default function PosExposurePage({ mode }: { mode: 'edit' | 'add' }) {
       <div className={styles.heading}>
         <div><h1>{mode === 'edit' ? '포스 노출 상품' : '노출 상품 선택'}</h1>
           <span>{mode === 'edit' ? `노출 상품 ${visibleCount}개` : `미노출 상품 ${available.length}개`}</span></div>
-        <Link className={styles.actionLink} href={withOperationalStore(mode === 'edit' ? sellerRoutes.exposureAdd : sellerRoutes.exposure, storeSlug)}>
+        <Link replace className={styles.actionLink} href={withOperationalStore(mode === 'edit' ? sellerRoutes.exposureAdd : sellerRoutes.exposure, storeSlug)}>
           {mode === 'edit' ? '노출 상품 추가하기' : '포스 노출 상품 목록 보기'}
         </Link>
       </div>
-      {loadError ? <div className={styles.empty} role="alert"><p>상품 정보를 불러오지 못했어요.</p>
-        <Button type="button" color="white" size="s" onClick={() => setAttempt(attempt + 1)}>다시 불러오기</Button></div>
-        : !products || !draft ? <p role="status" className={styles.empty}>상품을 불러오는 중입니다.</p>
+      {loadError ? <SellerMessage onRetry={() => setAttempt(attempt + 1)}>상품 정보를 불러오지 못했어요.</SellerMessage>
+        : !products || !draft ? <SellerMessage>상품을 불러오는 중입니다.</SellerMessage>
           : mode === 'edit' ? <>
             <div className={styles.categoryTable} role="table" aria-label="노출 상품 구성">
               <div className={styles.tableHeading} role="row"><div role="columnheader">카테고리</div><div role="columnheader">상품 <span>왼쪽 → 오른쪽 순서대로 포스에 노출</span></div></div>
@@ -214,17 +219,18 @@ export default function PosExposurePage({ mode }: { mode: 'edit' | 'add' }) {
           </> : <>
             <div className={styles.filters}>
               <div className={pageStyles.categories} role="group" aria-label="등록 연도">
-                <button type="button" aria-pressed={year === 'all'} onClick={() => setYear('all')}>전체 {available.length}</button>
-                {years.map(value => <button key={value} type="button" aria-pressed={year === value} onClick={() => setYear(value)}>{value} {available.filter(product => registeredDate(product)?.startsWith(value)).length}</button>)}
+                <button type="button" aria-pressed={year === null} onClick={() => replaceSellerQuery({ year: null })}>전체 {available.length}</button>
+                {years.map(value => <button key={value} type="button" aria-pressed={year === value} onClick={() => replaceSellerQuery({ year: value })}>{value} {available.filter(product => registeredDate(product)?.startsWith(value)).length}</button>)}
               </div>
               <div className={styles.searchGroup}>
                 <label className={styles.categoryFilter}><span className="sr-only">상품 카테고리</span>
-                  <select value={category} onChange={event => setCategory(event.target.value)}><option value="all">상품 카테고리</option>
-                    {[...new Set(available.map(product => product.category))].map(value => <option key={value} value={value}>{categoryName(value)}</option>)}</select>
-                  <Image src={`${assets}/filter-down.svg`} alt="" width={20} height={20} />
+                  <select value={category === null ? 'all' : `category:${category}`}
+                    onChange={event => replaceSellerQuery({ category: event.target.value === 'all' ? null : event.target.value.slice('category:'.length) })}>
+                    <option value="all">상품 카테고리</option>
+                    {categories.map(value => <option key={value} value={`category:${value}`}>{categoryName(value)}</option>)}</select>
+                  <Image src="/assets/icons/additional/Additional/Down-filled.svg" alt="" width={20} height={20} />
                 </label>
-                <label className={styles.search}><span className="sr-only">상품 검색</span><input type="search" placeholder="상품 검색" value={query} onChange={event => setQuery(event.target.value)} />
-                  <Image src={`${assets}/search.svg`} alt="" width={20} height={20.458} /></label>
+                <SellerSearch variant="exposure" value={query} onChange={value => replaceSellerQuery({ q: value || null })} />
               </div>
             </div>
             <div className={styles.productTable}>
@@ -236,11 +242,11 @@ export default function PosExposurePage({ mode }: { mode: 'edit' | 'add' }) {
                   등록일 <Image src={`${assets}/sort.svg`} alt="" width={16} height={16} className={ascending ? styles.sortAsc : undefined} /></button></th><th>재고</th><th>가격</th></tr></thead>
                 <tbody>{filtered.map(product => <tr key={product.id}>
                   <td className={styles.checkboxCell}><input type="checkbox" aria-label={`${product.name} 선택`} checked={selected.includes(product.id)} onChange={() => setSelected(selected.includes(product.id) ? selected.filter(id => id !== product.id) : [...selected, product.id])} /></td>
-                  <td className={styles.name}>{product.name}</td><td>{categoryName(product.category)}</td><td>{registeredDate(product)?.replaceAll('-', '.') ?? '—'}</td>
+                  <td className={styles.name}>{product.name}</td><td>{categoryName(product.category)}</td><td>{dottedDate(registeredDate(product) ?? '—')}</td>
                   <td className={product.stock <= 0 ? styles.soldOut : undefined}>{product.stock <= 0 ? '품절' : `${product.stock.toLocaleString('ko-KR')}개`}</td><td>{formatWon(product.price)}</td>
                 </tr>)}</tbody>
               </table>
-              {!filtered.length && <p className={styles.empty}>{available.length ? '검색 결과가 없습니다.' : '추가할 미노출 상품이 없습니다.'}</p>}
+              {!filtered.length && <SellerMessage variant="exposure">{available.length ? '검색 결과가 없습니다.' : '미노출된 상품이 없습니다'}</SellerMessage>}
             </div>
             <div className={styles.selectionBar}><p role="status">
               {selectedCount ? <><span className={styles.selectedCount}>{selectedCount}개</span> 선택</> : '노출할 상품을 선택하세요'}
@@ -251,13 +257,6 @@ export default function PosExposurePage({ mode }: { mode: 'edit' | 'add' }) {
           </>}
       {error && <p role="alert" className={styles.error}>{error}</p>}
     </main>
-    <div aria-live="polite" aria-atomic="true" className={notice ? styles.notice : undefined}>
-      {notice && <>
-        <span className={styles.noticeIcon}>
-          <Image src="/assets/seller/orders/refund-info.svg" alt="" width={21.5} height={21.5} />
-        </span>
-        <p>{notice.text}</p>
-      </>}
-    </div>
+    {notice && <SellerToast>{notice.text}</SellerToast>}
   </div>;
 }

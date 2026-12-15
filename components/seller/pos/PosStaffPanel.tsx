@@ -1,29 +1,32 @@
 'use client';
 
+import ReloadButton from '@/components/ui/common/ReloadButton';
+import { dottedDate, sellerDate, sellerTime } from '../date';
 import Image from 'next/image';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Button from '@/components/ui/button/Button';
 import type { PosStaffMember, PosStaffService, PosStaffSnapshot } from '@/lib/services/pos-staff-service';
-import { LandingDialog } from '../VisitorQrDialog';
 import { usePosStaffService } from './PosProvider';
 import styles from './staff.module.css';
 
 const assets = '/assets/seller/pos/staff';
 type Action = 'approve' | 'reject' | 'remove';
 
-const date = (value: string) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
 export function staffDate(member: PosStaffMember, registered: boolean, now = new Date()) {
   const value = registered ? member.registeredAt : member.requestedAt;
   if (!value || Number.isNaN(Date.parse(value))) return registered ? '등록일 정보 없음' : '요청일 정보 없음';
-  if (registered) return `등록일 ${date(value).replaceAll('-', '.')}`;
-  const requested = date(value) === date(now.toISOString())
-    ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit' }).format(new Date(value))
-    : date(value).replaceAll('-', '.');
+  if (registered) return `등록일 ${dottedDate(sellerDate(value))}`;
+  const requested = sellerDate(value) === sellerDate(now.toISOString())
+    ? sellerTime(value)
+    : dottedDate(sellerDate(value));
   return `${requested} 등록 요청`;
 }
 
 export default function PosStaffPanel({ disabled = false, onOpen, service: providedService }: { disabled?: boolean; onOpen?: () => void; service?: PosStaffService }) {
   const service = usePosStaffService(providedService);
+  const id = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<PosStaffSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
@@ -57,6 +60,7 @@ export default function PosStaffPanel({ disabled = false, onOpen, service: provi
 
   useEffect(() => {
     if (!open) return;
+    panelRef.current?.focus();
     void load();
     const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 10000);
     return () => window.clearInterval(timer);
@@ -81,6 +85,11 @@ export default function PosStaffPanel({ disabled = false, onOpen, service: provi
     } finally { copyLocked.current = false; if (mounted.current) setCopying(false); }
   }
 
+  function closePanel() {
+    setOpen(false);
+    triggerRef.current?.focus();
+  }
+
   const busy = loading || working;
   function rows(members: PosStaffMember[], registered: boolean) {
     return <ul className={registered ? styles.registered : styles.pending} aria-label={registered ? '등록된 직원 목록' : '승인 대기 목록'}>
@@ -97,30 +106,50 @@ export default function PosStaffPanel({ disabled = false, onOpen, service: provi
   }
 
   return <>
-    <Button type="button" size="s" color="white" className={styles.trigger} disabled={disabled} aria-label="직원 관리" aria-haspopup="dialog" aria-expanded={open}
-      onClick={() => { setOpen(true); setCopyMessage(''); onOpen?.(); }}>
+    <Button ref={triggerRef} type="button" size="s" color="white" className={styles.trigger} disabled={disabled} aria-label="직원 관리" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined}
+      onClick={() => {
+        if (open) {
+          closePanel();
+          return;
+        }
+        setOpen(true);
+        setCopyMessage('');
+        onOpen?.();
+      }}>
       직원 관리{data && data.pending.length > 0 && <span className={styles.badge} aria-label={`승인 대기 ${data.pending.length}명`}>{data.pending.length}</span>}
     </Button>
-    {open && <LandingDialog label="직원 관리" onDismiss={() => setOpen(false)} className={styles.drawer}>
-      <div className={styles.header}><h2>직원 관리</h2><button type="button" aria-label="직원 관리 닫기" onClick={() => setOpen(false)}><Image src={`${assets}/close.svg`} alt="" width={20} height={20} /></button></div>
+    {open && <div
+      ref={panelRef}
+      id={id}
+      role="dialog"
+      aria-labelledby={`${id}-title`}
+      tabIndex={-1}
+      className={styles.drawer}
+      onKeyDown={event => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        event.preventDefault();
+        event.stopPropagation();
+        closePanel();
+      }}
+    >
+      <div className={styles.header}><h2 id={`${id}-title`}>직원 관리</h2><button type="button" aria-label="직원 관리 닫기" onClick={closePanel}><Image src={`${assets}/close.svg`} alt="" width={20} height={20} /></button></div>
       <div className={styles.content} aria-busy={busy}>
         <section className={styles.invite}>
-          <label htmlFor="staff-invite">직원 초대 링크</label>
-          <div className={styles.link}><input id="staff-invite" readOnly value={data?.inviteUrl ?? ''} placeholder="링크를 불러오는 중입니다." onFocus={event => event.currentTarget.select()} />
-            <button type="button" aria-label="직원 초대 링크 복사" disabled={!data || copying} onClick={() => void copyInvite()}><span className={styles.copyIcon} aria-hidden="true"><Image src={`${assets}/copy-back.svg`} alt="" width={11.0988} height={15.0988} /></span></button>
+          <label htmlFor={`${id}-invite`}>직원 초대 링크</label>
+          <div className={styles.link}><input id={`${id}-invite`} readOnly value={data?.inviteUrl ?? ''} placeholder="링크를 불러오는 중입니다." onFocus={event => event.currentTarget.select()} />
+            <button type="button" aria-label="직원 초대 링크 복사" disabled={!data || copying} onClick={() => void copyInvite()}><Image src={`${assets}/copy.svg`} alt="" width={12.9167} height={16.25} /></button>
           </div>
-          {data && <a className={styles.invitePreview} href={data.inviteUrl} target="_blank" rel="noopener noreferrer">초대 링크 열기<span className="sr-only"> (새 탭)</span></a>}
           {copyMessage && <p role="status" className={styles.note}>{copyMessage}</p>}
         </section>
         {loading && <p role="status">직원 정보를 불러오는 중입니다.</p>}
-        {loadError && <div role="alert"><p>직원 정보를 불러오지 못했어요.</p><Button type="button" color="white" size="s" disabled={busy} onClick={() => void load()}>다시 불러오기</Button></div>}
+        {loadError && <div role="alert"><p>직원 정보를 불러오지 못했어요.</p><ReloadButton disabled={busy} onClick={() => void load()} /></div>}
         {failure && <div role="alert"><p>직원 변경에 실패했어요. 기존 목록을 유지했습니다.</p><Button type="button" color="white" size="s" disabled={busy} onClick={() => void act(failure.action, failure.id)}>다시 시도</Button></div>}
         {working && <p role="status">직원 변경을 처리하는 중입니다.</p>}
         {data && <>
-          <section className={styles.section}><h3>승인 대기 ({data.pending.length})</h3>{data.pending.length ? rows(data.pending, false) : <p className={styles.empty}>승인 대기 중인 직원이 없습니다.</p>}</section>
-          <section className={styles.section}><h3>등록된 직원 ({data.registered.length})</h3>{data.registered.length ? rows(data.registered, true) : <p className={styles.empty}>등록된 직원이 없습니다.</p>}</section>
+          <section className={styles.section}><h3>승인 대기{data.pending.length > 0 && ` (${data.pending.length})`}</h3>{data.pending.length ? rows(data.pending, false) : <p className={styles.empty}>승인 대기중인 직원이 없습니다.</p>}</section>
+          <section className={styles.section}><h3>등록된 직원{data.registered.length > 0 && ` (${data.registered.length})`}</h3>{data.registered.length ? rows(data.registered, true) : <p className={styles.empty}>등록된 직원이 없습니다.</p>}</section>
         </>}
       </div>
-    </LandingDialog>}
+    </div>}
   </>;
 }

@@ -7,7 +7,7 @@ import { createMockPosStaffService } from '@/lib/mocks/pos-staff-service';
 import OrdersPageBase from './OrdersPage';
 import PosProvider from '../pos/PosProvider';
 
-const posService = createMockPosService({ getProducts: async () => ({ items: [], total: 0, newestProductId: null }) });
+const posService = createMockPosService({ getProducts: async () => ({ items: [], total: 0 }) });
 function OrdersPage({ service }: { service: OrdersService }) {
   return <PosProvider service={posService} staffService={createMockPosStaffService()}><OrdersPageBase service={service} /></PosProvider>;
 }
@@ -18,7 +18,7 @@ beforeEach(() => {
     close: { configurable: true, value: function (this: HTMLDialogElement) { this.removeAttribute('open'); } },
   });
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); window.history.replaceState(null, '', '/'); vi.restoreAllMocks(); });
 const today = seoulOrderDate();
 const rows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1);
 const restoreStockLabel = '판매 수량만큼 재고에 다시 추가';
@@ -27,6 +27,39 @@ function order(index: number): SalesOrder {
 }
 
 describe('전체 주문조회', () => {
+
+  it('URL의 주문 날짜·환불 상태·검색·페이지를 복원하고 필터 변경 시 상점과 해시를 유지한다', async () => {
+    const date = seoulOrderDate(new Date(Date.now() - 86_400_000));
+    const search = new URLSearchParams({ date, refundedOnly: 'true', q: '키링', page: '2', storeSlug: 'staffshop', source: 'menu' });
+    window.history.replaceState(null, '', `/seller/orders?${search}#orders`);
+    const orders = Array.from({ length: 31 }, (_, index): SalesOrder => ({
+      ...order(index + 1), orderedAt: `${date}T10:00:00+09:00`, refundStatus: 'refunded',
+    }));
+    const service = createMockOrdersService(orders);
+    const list = vi.spyOn(service, 'listOrders');
+    render(<OrdersPage service={service} />);
+    await screen.findByRole('button', { name: '2페이지', current: 'page' });
+    expect(list).toHaveBeenCalledExactlyOnceWith({ date, channel: 'all', refundedOnly: true, search: '키링', page: 2 });
+    expect(screen.getByLabelText('조회 날짜')).toHaveValue(date);
+    expect(screen.getByRole('button', { name: '환불완료' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('searchbox')).toHaveValue('키링');
+    expect(screen.getByRole('searchbox')).toHaveAttribute('placeholder', '상품 검색');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '검정 + 흰색' } });
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ search: '검정 + 흰색', page: 1 })));
+    const url = new URL(window.location.href);
+    expect(Object.fromEntries(url.searchParams)).toEqual({ date, refundedOnly: 'true', q: '검정 + 흰색', storeSlug: 'staffshop', source: 'menu' });
+    expect(url.hash).toBe('#orders');
+  });
+
+  it('URL의 유효하지 않은 달력 날짜·환불 상태·페이지는 기본값으로 조회한다', async () => {
+    window.history.replaceState(null, '', '/seller/orders?date=2026-02-30&refundedOnly=yes&page=1.5');
+    const service = createMockOrdersService();
+    const list = vi.spyOn(service, 'listOrders');
+    render(<OrdersPage service={service} />);
+    await screen.findByText('총 3건');
+    expect(list).toHaveBeenCalledExactlyOnceWith({ date: today, channel: 'all', search: '', page: 1 });
+  });
+
   it('6열·환불 안내와 현재 화면 제목·선택 메뉴를 표시한다', async () => {
     render(<OrdersPage service={createMockOrdersService()} />);
     expect(screen.getByText('주문을 불러오는 중입니다.')).toBeInTheDocument();
@@ -56,7 +89,7 @@ describe('전체 주문조회', () => {
     expect(rows()[0]).toHaveTextContent('고양이 키링(BLACK)×2');
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '없는상품' } });
     await screen.findByText('검색 결과가 없습니다.');
-    expect(screen.getByText('총 0건')).toBeInTheDocument();
+    expect(screen.queryByText('총 0건')).not.toBeInTheDocument();
   });
   it('이전/다음 날짜·달력 선택을 지원하고 개설일부터 오늘까지만 이동한다', async () => {
     const service = createMockOrdersService();
@@ -128,9 +161,9 @@ describe('전체 주문조회', () => {
     fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
     expect(screen.getByText('주문을 불러오는 중입니다.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '환불완료' }));
-    await screen.findByText('총 0건');
+    await screen.findByText('검색 결과가 없습니다.');
     await act(async () => resolveOld({ orders: [order(1)], total: 1, page: 1 }));
-    expect(screen.getByText('총 0건')).toBeInTheDocument();
+    expect(screen.queryByText('총 0건')).not.toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 });

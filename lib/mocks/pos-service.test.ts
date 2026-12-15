@@ -10,7 +10,7 @@ function setup() {
       options: [{ id: 'black', name: '검정', price: 1000, stock: 2 }, { id: 'white', name: '흰색', price: 0, stock: 1 }], isVisible: true, hasSalesHistory: false },
     { id: 'hidden', storeId: 'store', name: '미노출', category: '', price: 100, stock: 1, options: [], isVisible: false, hasSalesHistory: false },
   ];
-  const source = { getProducts: vi.fn(async () => ({ items: products, total: products.length, newestProductId: null })) };
+  const source = { getProducts: vi.fn(async () => ({ items: products, total: products.length })) };
   return { products, source, service: createMockPosService(source) };
 }
 

@@ -94,7 +94,7 @@ describe('QRshop v2 화면 연결', () => {
 
   it.each([
     ['empty', '해당 샵에 아직 등록된 상품이 없습니다!'],
-    ['error', '상품을 불러올 수 없습니다'],
+    ['error', '상품을 불러오지 못했어요.'],
     ['not-found', '존재하지 않는 상점입니다.'],
   ])('%s 상태를 유지한다', async (scenario, title) => {
     navigation.query = `?scenario=${scenario}`;

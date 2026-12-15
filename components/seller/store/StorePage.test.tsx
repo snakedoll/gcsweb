@@ -6,10 +6,10 @@ import SellerHome from '../SellerHome';
 import StorePage from './StorePage';
 import { StoreApiError } from '@/lib/services/seller-store-api-service';
 
-const push = vi.hoisted(() => vi.fn());
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), usePathname: () => '/seller/store', useSearchParams: () => new URLSearchParams() }));
+const replace = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }), usePathname: () => '/seller/store', useSearchParams: () => new URLSearchParams() }));
 beforeEach(() => {
-  push.mockReset();
+  replace.mockReset();
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
   Object.defineProperties(HTMLDialogElement.prototype, {
     showModal: { configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute('open', ''); } },
@@ -93,7 +93,7 @@ describe('v2 상점 수정·삭제', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('삭제 실패');
     expect((await service.getProducts()).total).toBe(36);
     fireEvent.click(screen.getByRole('button', { name: '확인' }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/seller/home'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/seller/home'));
     expect(remove).toHaveBeenCalledTimes(2);
     view.rerender(<SellerProvider service={service}><SellerHome /></SellerProvider>);
     expect(await screen.findByText('아직 상점이 등록되지 않았어요!')).toBeInTheDocument();
@@ -174,7 +174,7 @@ describe('상점 API 오류와 Mock QR 경계', () => {
     fireEvent.click(screen.getByRole('button', { name: '상점 삭제하기' }));
     fireEvent.click(screen.getByRole('button', { name: '확인' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('판매 이력이 있는 상점은 삭제할 수 없어요.');
-    expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
     expect(screen.getByRole('textbox', { name: '상점명' })).toHaveValue('잇장샵');
   });
   it('상점 미리보기 URL의 Mock QR을 생성하여 저장과 인쇄를 제공한다', async () => {

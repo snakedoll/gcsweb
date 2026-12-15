@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import SellerHeader from '../SellerHeader';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { sellerRoutes } from '@/lib/routes';
@@ -8,10 +8,7 @@ export const productAssets = '/assets/seller/products';
 
 export default function ProductsShell({ children, form = false }: { children: ReactNode; form?: boolean }) {
   return <div className={styles.page}>
-    <header className={styles.header}>
-      <Link href={sellerRoutes.home} aria-label="판매 관리 홈으로"><Image src={`${productAssets}/back.svg`} alt="" width={28} height={28} /></Link>
-      <h1 id="products-title" tabIndex={-1}>상품 관리</h1>
-    </header>
+    <SellerHeader variant="back" title="상품 관리" titleId="products-title" />
     <main className={styles.main}>
       <nav aria-label="상품 관리 메뉴" className={`${styles.tabs} ${form ? styles.formTabs : ''}`}>
         <Link href={sellerRoutes.products} aria-current={!form ? 'page' : undefined}>전체 상품</Link>

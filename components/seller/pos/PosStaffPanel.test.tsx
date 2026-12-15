@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createMockPosStaffService } from '@/lib/mocks/pos-staff-service';
 import { MOCK_STAFF_INVITE_PATH, readMockStaffInviteRequest, requestMockStaffInvite } from '@/lib/mocks/pos-staff-invite-service';
 import { createMockPosService } from '@/lib/mocks/pos-service';
@@ -9,12 +9,6 @@ import PosProvider from './PosProvider';
 import PosHeader from './PosHeader';
 import PosStaffPanel, { staffDate } from './PosStaffPanel';
 
-beforeEach(() => {
-  Object.defineProperties(HTMLDialogElement.prototype, {
-    showModal: { configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute('open', ''); } },
-    close: { configurable: true, value: function (this: HTMLDialogElement) { this.removeAttribute('open'); } },
-  });
-});
 afterEach(() => { cleanup(); window.localStorage.clear(); vi.restoreAllMocks(); });
 
 const initial: PosStaffSnapshot = {
@@ -34,19 +28,39 @@ async function ready(service = createMockPosStaffService(initial)) {
 }
 
 describe('POS 직원 관리 패널', () => {
-  it('헤더에서 열고 닫기·Escape 취소 시 포커스를 돌려준다', async () => {
-    const posService = createMockPosService({ getProducts: async () => ({ items: [], total: 0, newestProductId: null }) });
+  it('비모달 패널을 열고 닫기 또는 Escape로 닫을 때 포커스를 돌려준다', async () => {
+    const posService = createMockPosService({ getProducts: async () => ({ items: [], total: 0 }) });
     render(<PosProvider service={posService} staffService={createMockPosStaffService(initial)}><PosHeader initialHelp={false} /></PosProvider>);
     await screen.findByLabelText('승인 대기 2명');
     trigger().focus(); fireEvent.click(trigger());
     expect(panel()).toHaveFocus();
+    expect(panel()).not.toHaveAttribute('aria-modal', 'true');
+    expect(document.body.style.overflow).not.toBe('hidden');
     expect(trigger()).toHaveAttribute('aria-expanded', 'true');
     click('직원 관리 닫기');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(trigger()).toHaveFocus();
     fireEvent.click(trigger());
-    // Native Escape dispatches cancel on a modal dialog.
-    fireEvent(panel(), new Event('cancel', { cancelable: true }));
+    fireEvent.keyDown(panel(), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger()).toHaveFocus();
+  });
+
+  it('패널이 열려 있어도 상단 메뉴에 포커스를 옮겨 조작할 수 있다', async () => {
+    const posService = createMockPosService({ getProducts: async () => ({ items: [], total: 0 }) });
+    render(<PosProvider service={posService} staffService={createMockPosStaffService(initial)}><PosHeader initialHelp={false} /></PosProvider>);
+    await screen.findByLabelText('승인 대기 2명');
+    fireEvent.click(trigger());
+    const menuButton = screen.getByRole('button', { name: '현장 포스' });
+    menuButton.focus();
+    expect(menuButton).toHaveFocus();
+    fireEvent.click(menuButton);
+    expect(screen.getByRole('link', { name: '전체 주문 조회' })).toBeVisible();
+    fireEvent.keyDown(menuButton, { key: 'Escape' });
+    expect(menuButton).toHaveFocus();
+    expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+    expect(panel()).toBeInTheDocument();
+    fireEvent.click(trigger());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(trigger()).toHaveFocus();
   });
@@ -58,14 +72,14 @@ describe('POS 직원 관리 패널', () => {
     await screen.findByLabelText('승인 대기 1명');
     expect(within(panel()).getByRole('heading', { name: '등록된 직원 (2)' })).toBeInTheDocument();
     click('이서준 거절');
-    await screen.findByText('승인 대기 중인 직원이 없습니다.');
+    await screen.findByText('승인 대기중인 직원이 없습니다.');
     expect(screen.queryByLabelText(/승인 대기 \d명/)).not.toBeInTheDocument();
     click('김민수 삭제');
     await waitFor(() => expect(within(panel()).queryByText('김민수')).not.toBeInTheDocument());
     click('정서윤 삭제');
     await screen.findByText('등록된 직원이 없습니다.');
     click('직원 관리 닫기'); fireEvent.click(trigger());
-    expect(within(panel()).getByText('승인 대기 중인 직원이 없습니다.')).toBeInTheDocument();
+    expect(within(panel()).getByText('승인 대기중인 직원이 없습니다.')).toBeInTheDocument();
     expect(within(panel()).getByText('등록된 직원이 없습니다.')).toBeInTheDocument();
   });
 
@@ -118,7 +132,7 @@ describe('POS 직원 관리 패널', () => {
   });
 
   it('POS Provider 안에서 헤더가 재생성되어도 Mock 변경을 유지한다', async () => {
-    const posService = createMockPosService({ getProducts: async () => ({ items: [], total: 0, newestProductId: null }) });
+    const posService = createMockPosService({ getProducts: async () => ({ items: [], total: 0 }) });
     function Route() {
       const [key, setKey] = useState(0);
       return <><button onClick={() => setKey(key + 1)}>헤더 재진입</button><PosHeader key={key} initialHelp={false} /></>;
@@ -142,7 +156,7 @@ describe('POS 직원 관리 패널', () => {
     fireEvent.click(trigger());
     const url = new URL(MOCK_STAFF_INVITE_PATH, window.location.origin).href;
     expect(screen.getByLabelText('직원 초대 링크')).toHaveValue(url);
-    expect(screen.getByRole('link', { name: /초대 링크 열기/ })).toHaveAttribute('href', url);
+    expect(screen.queryByRole('link', { name: /초대 링크 열기/ })).not.toBeInTheDocument();
 
     await act(async () => { await requestMockStaffInvite(); });
     await screen.findByLabelText('승인 대기 3명');

@@ -1,5 +1,7 @@
 'use client';
 
+import ReloadButton from '@/components/ui/common/ReloadButton';
+import SellerHeader from '../SellerHeader';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -99,10 +101,10 @@ export default function PosHeader({ pending = false, initialHelp = true, page = 
   }
 
   return (
-    <header className={styles.header}>
+    <SellerHeader variant="operations">
       <div ref={navigation} className={styles.navigation}>
         <h1><button ref={trigger} type="button" className={styles.title} aria-expanded={menuOpen} aria-controls="pos-navigation" onClick={() => setMenuOpen(open => !open)}>
-          <span>{titles[page]}</span><Image src={`${assets}/down.svg`} alt="" width={24} height={24} />
+          <span>{titles[page]}</span><Image src="/assets/icons/additional/Additional/Down-filled.svg" alt="" width={24} height={24} />
         </button></h1>
         <nav id="pos-navigation" aria-label="현장 운영 화면" className={styles.menu} hidden={!menuOpen}>
           {page !== 'pos' && <Link href={withOperationalStore(sellerRoutes.pos, storeSlug)} onClick={() => setMenuOpen(false)}>{titles.pos}</Link>}
@@ -117,11 +119,11 @@ export default function PosHeader({ pending = false, initialHelp = true, page = 
           <ToggleSwitch checked={qrOpen} disabled={pending || qrPending || !qrLoaded} onChange={checked => void changeQrOpen(checked)} />
         </label>
       </div>
-      {qrError && <p role="alert">{qrError} {!qrLoaded && <button type="button" onClick={() => setQrRetry(attempt => attempt + 1)}>다시 불러오기</button>}</p>}
+      {qrError && <p role="alert">{qrError} {!qrLoaded && <ReloadButton onClick={() => setQrRetry(attempt => attempt + 1)} />}</p>}
       {showHelp && <div className={styles.help} role="note">
         <Image src={`${assets}/tooltip.svg`} alt="" width={474} height={57.9998} />
         <p>토글을 누르면 QR샵을 오픈할 수 있어요. 오픈시 고객들에게 상품이 노출돼요</p>
       </div>}
-    </header>
+    </SellerHeader>
   );
 }

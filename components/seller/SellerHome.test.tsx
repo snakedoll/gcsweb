@@ -217,7 +217,7 @@ describe('판매관리 랜딩 v2', () => {
     render(<SellerHome service={createMockSellerHomeService('error')} />);
     expect(screen.getByRole('status', { name: '판매 관리 정보를 불러오는 중' })).toBeInTheDocument();
     expect(await screen.findByRole('alert')).toHaveTextContent('판매 관리 정보를 불러오지 못했어요.');
-    expect(screen.getByRole('link', { name: '다시 불러오기' })).toHaveAttribute('href', '/seller/home');
+    expect(screen.getByRole('button', { name: '다시 불러오기' })).toBeEnabled();
   });
 });
 

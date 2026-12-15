@@ -53,7 +53,7 @@ export default function VisitorQrDialog({ qr, onDismiss }: { qr: VisitorOrderQr;
       <div className={styles.qrHeader}>
         <h2>방문객 주문 QR</h2>
         <button type="button" aria-label="QR 모달 닫기" onClick={onDismiss}>
-          <Image src="/assets/seller/close.svg" alt="" width={29} height={29} />
+          <Image src="/assets/seller/qr-close.svg" alt="" width={29} height={29} />
         </button>
       </div>
       <div className={styles.qrImage}>

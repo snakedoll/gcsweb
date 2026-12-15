@@ -47,7 +47,6 @@ export function createMockSellerHomeService(
     };
   });
   let categories = ['숄더백', '신발', '상의'];
-  let newestProductId: string | null = null;
   let sequence = products.length;
   let optionSequence = 0;
   const copy = (product: SalesProduct): SalesProduct => ({ ...product, options: product.options.map(option => ({ ...option })) });
@@ -91,10 +90,9 @@ export function createMockSellerHomeService(
       if (!store) throw new MockServiceError('상점을 찾을 수 없어요.');
       if (store.hasSalesHistory) throw new MockServiceError('판매 이력이 있는 상점은 삭제할 수 없어요.');
       products = products.filter(product => product.storeId !== store!.id);
-      newestProductId = null;
       store = null;
     },
-    async getProducts() { return { items: products.map(copy), total: products.length, newestProductId }; },
+    async getProducts() { return { items: products.map(copy), total: products.length }; },
     async uploadProductImage(file) {
       return new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -145,7 +143,7 @@ export function createMockSellerHomeService(
       };
       if (product.category && !categories.includes(product.category)) categories.push(product.category);
       if (id) products = products.map(item => item.id === id ? product : item);
-      else { products = [product, ...products]; newestProductId = product.id; }
+      else products = [product, ...products];
       return copy(product);
     },
     async getSellerSummary() {
@@ -170,7 +168,6 @@ export function createMockSellerHomeService(
       if (!product) throw new MockServiceError('상품을 찾을 수 없어요.');
       if (product.hasSalesHistory) throw new MockServiceError('판매 이력이 있는 상품은 삭제할 수 없어요.');
       products = products.filter(product => product.id !== productId);
-      if (newestProductId === productId) newestProductId = null;
       return snapshot();
     },
     async getVisitorOrderQr() {

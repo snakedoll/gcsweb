@@ -3,3 +3,12 @@
 .fullBody { min-height: 100dvh; }
 .body p, .fullBody p { color: var(--color-neutral-12); font-size: 17px; font-weight: 700; line-height: 1.5; }
 .body button, .fullBody button { width: auto; }
+.message { min-height: max(240px, calc(100dvh - 380px)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; color: var(--color-neutral-12); font-size: 24px; font-weight: 700; line-height: 1.5; }
+.message[data-variant="products"] { min-height: calc(100dvh - 229px); font-size: 32px; font-weight: 800; }
+.message[data-variant="recent"] { min-height: 120px; font-size: 22px; color: var(--color-neutral-7); background: white; border-radius: 12px; }
+.message[data-variant="exposure"] { min-height: 180px; font-size: 19px; color: var(--color-neutral-7); }
+.message button { width: auto; }
+.message a { display: block; margin-top: 16px; font-size: 16px; text-decoration: underline; }
+@media (max-width: 767px) {
+  .message, .message[data-variant="products"] { min-height: 240px; font-size: 18px; }
+}

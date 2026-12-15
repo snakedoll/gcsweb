@@ -1,5 +1,6 @@
 'use client';
 
+import { stockLimitMessage } from '@/lib/services/catalog-messages';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -57,7 +58,7 @@ export default function QrshopOrderClient({ storeSlug }: { storeSlug: string }) 
       setCatalog({
         status: error instanceof QrshopStoreNotFoundError ? 'not-found' : 'error',
         products: [],
-        message: error instanceof Error ? error.message : '상품을 불러오지 못했습니다.',
+        message: error instanceof Error ? error.message : '잠시 후 다시 시도해주세요.',
       });
     });
     return () => { cancelled = true; catalogRequest.current += 1; };
@@ -158,7 +159,7 @@ export default function QrshopOrderClient({ storeSlug }: { storeSlug: string }) 
 
   if (catalog.status === 'loading') return <div role="status" className="mx-auto min-h-dvh w-full max-w-[430px] px-4 pt-[34px]"><div className="h-9 w-28 animate-pulse rounded bg-neutral-5" /><div className="mt-5 h-7 w-full animate-pulse rounded bg-neutral-5" /><div className="mt-4 grid grid-cols-2 gap-x-[5px] gap-y-3">{Array.from({ length: 4 }, (_, index) => <div key={index} className="h-[244px] animate-pulse rounded bg-neutral-5" />)}</div><span className="sr-only">상품을 불러오는 중입니다.</span></div>;
   if (catalog.status === 'not-found') return <QrshopStateView icon="warning" title="존재하지 않는 상점입니다." description="링크를 다시 확인해주시기 바랍니다." />;
-  if (catalog.status === 'error') return <QrshopStateView icon="warning" title="상품을 불러올 수 없습니다" description={catalog.message} actionLabel="다시 시도" onAction={() => setRetry(current => current + 1)} />;
+  if (catalog.status === 'error') return <QrshopStateView icon="warning" title="상품을 불러오지 못했어요." description={catalog.message} onReload={() => setRetry(current => current + 1)} />;
   if (catalog.products.length === 0 && !closed) return (
     <>
       <div className="absolute inset-x-0 top-0 mx-auto max-w-[430px]">
@@ -225,7 +226,7 @@ export default function QrshopOrderClient({ storeSlug }: { storeSlug: string }) 
       {stockLimitToast > 0 ? (
         <div role="alert" className="pointer-events-none fixed left-1/2 top-[93px] z-50 flex min-h-10 w-[calc(100%-32px)] max-w-[398px] -translate-x-1/2 items-center gap-2.5 rounded-lg bg-neutral-10 px-4 py-2 text-white">
           <Image src="/assets/icons/filled/Filled/Info%20square.svg" alt="" width={20} height={20} className="shrink-0 brightness-0 invert" />
-          <p className="typo-body-small-bold">남은 재고수 이상으로 상품을 담을 수 없습니다.</p>
+          <p className="typo-body-small-bold">{stockLimitMessage}</p>
         </div>
       ) : null}
     </main>

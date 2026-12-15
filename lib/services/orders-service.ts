@@ -35,5 +35,6 @@ export interface OrdersService {
 
 export const ORDERS_PAGE_SIZE = 30;
 export const orderPaymentLabels: Record<OrderPaymentMethod, string> = { online: '온라인결제', card: '카드', cash: '현금', transfer: '계좌이체', onsite: '현장결제' };
-export const seoulOrderDate = (date = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+const dateFormatter = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
+export const seoulOrderDate = (date = new Date()) => dateFormatter.format(date);
 export const orderItemsText = (order: SalesOrder) => order.items.map(item => `${item.productName}${item.optionName ? `(${item.optionName})` : '(옵션 없음)'}×${item.quantity}`).join(' / ');

@@ -11,14 +11,14 @@ describe('상품 관리 v2 공유 서비스', () => {
     expect(product).toMatchObject({ price: 1000, stock: 5 });
     expect((await service.getSellerSummary()).recentProducts[0]).toEqual(product);
     const initial = await service.getProducts();
-    expect(initial.total).toBe(3); expect(initial.newestProductId).toBe(product.id);
+    expect(initial.total).toBe(3); expect(initial.items[0]).toEqual(product);
     const older = initial.items[1];
     await service.saveProduct({ ...input, name: '수정한 상품' }, older.id);
     const edited = await service.getProducts();
     expect(edited.items.map(item => item.id)).toEqual(initial.items.map(item => item.id));
     expect(edited.total).toBe(3);
     await service.deleteProduct(product.id);
-    expect((await service.getProducts()).newestProductId).toBeNull();
+    expect((await service.getProducts()).items).not.toContainEqual(product);
     expect((await service.getSellerSummary()).productCount).toBe(2);
   });
   it('잘못된 저장과 삭제는 기존 데이터를 바꾸지 않는다', async () => {
