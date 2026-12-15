@@ -1,19 +1,31 @@
 'use client';
 
+import { dateTitle, sellerTime } from '../date';
+import SellerToast from '../SellerToast';
+import SellerPagination from '../SellerPagination';
+import SellerMessage from '../SellerMessage';
+import SellerSearch from '../SellerSearch';
 import Image from 'next/image';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ORDERS_PAGE_SIZE, orderItemsText, orderPaymentLabels, seoulOrderDate, type OrdersQuery, type OrdersResult, type OrdersService, type SalesOrder } from '@/lib/services/orders-service';
 import { StoreApiError } from '@/lib/services/seller-api-client';
 import { formatWon } from '@/lib/utils';
 import { usePosSession } from '../pos/PosProvider';
 import PosHeader from '../pos/PosHeader';
 import RefundDialog from './RefundDialog';
+import { replaceSellerQuery, sellerPageParam, useSellerQuery } from '../hooks/useSellerQuery';
 import styles from './orders.module.css';
+
+const searchLimit = 50;
+
+function isOrderDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < '0100-01-01') return false;
+  const date = new Date(`${value}T12:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
 
 const assets = '/assets/seller/orders';
 const filters = [{ label: '전체', refundedOnly: false }, { label: '환불완료', refundedOnly: true }] as const;
-const time = (value: string) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit' }).format(new Date(value));
-const dateTitle = (value: string) => value.split('-').map(Number).map((value, index) => `${value}${['년', '월', '일'][index]}`).join(' ');
 const manualRefundHelp = {
   card: '카드 결제는 카드 단말기에서 별도 취소해주세요.',
   cash: '현금 결제는 고객에게 현금으로 별도 환불해주세요.',
@@ -66,9 +78,19 @@ export default function OrdersPage({ service: providedService }: { service?: Ord
   });
   const [bounds, setBounds] = useState<{ openedOn?: string; today?: string }>({});
   const today = bounds.today ?? seoulOrderDate();
-  const minDate = bounds.openedOn ?? today;
+  const params = useSellerQuery();
+  const requestedDate = params.get('date');
+  const validDate = requestedDate && isOrderDate(requestedDate) && requestedDate <= today;
+  const date = validDate && requestedDate ? requestedDate : today;
+  const minDate = bounds.openedOn ?? date;
+  const effectiveDate = date < minDate ? minDate : date;
+  const page = date === effectiveDate && (validDate || requestedDate === null) ? sellerPageParam(params.get('page')) : 1;
+  const search = (params.get('q') ?? '').slice(0, searchLimit);
+  const refundedOnly = params.get('refundedOnly') === 'true';
+  const query = useMemo<OrdersQuery>(() => ({
+    date: effectiveDate, channel: 'all', search, page, ...(refundedOnly ? { refundedOnly } : {}),
+  }), [effectiveDate, search, page, refundedOnly]);
   const [refundMessage, setRefundMessage] = useState('');
-  const [query, setQuery] = useState<OrdersQuery>(() => ({ date: today, channel: 'all', search: '', page: 1 }));
   const [result, setResult] = useState<OrdersResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -77,10 +99,6 @@ export default function OrdersPage({ service: providedService }: { service?: Ord
   const [refundedOrder, setRefundedOrder] = useState<SalesOrder | null>(null);
   const [showRefundNotice, setShowRefundNotice] = useState(false);
   const refundFocusId = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (query.date < minDate) setQuery(current => ({ ...current, date: minDate, page: 1 }));
-  }, [minDate, query.date]);
 
   useEffect(() => {
     if (!refundOrder && refundFocusId.current) {
@@ -115,8 +133,13 @@ export default function OrdersPage({ service: providedService }: { service?: Ord
     setLoading(true); setError(false); setResult(null);
     service.listOrders(query).then(data => {
       if (!active) return;
-      setResult(data);
       setBounds(previous => ({ openedOn: data.openedOn ?? previous.openedOn, today: data.today ?? previous.today }));
+      const lastPage = Math.max(1, Math.ceil(data.total / (data.pageSize ?? ORDERS_PAGE_SIZE)));
+      if (query.page > lastPage) {
+        replaceSellerQuery({ page: lastPage > 1 ? String(lastPage) : null });
+        return;
+      }
+      setResult(data);
     })
       .catch(() => { if (active) setError(true); })
       .finally(() => { if (active) setLoading(false); });
@@ -124,8 +147,8 @@ export default function OrdersPage({ service: providedService }: { service?: Ord
   }, [service, query, retry]);
 
   function changeDate(date: string) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today || date < minDate) return;
-    setQuery(current => ({ ...current, date, page: 1 }));
+    if (!isOrderDate(date) || date > today || date < minDate) return;
+    replaceSellerQuery({ date, page: null });
   }
   function stepDate(delta: number) {
     const date = new Date(`${query.date}T12:00:00Z`);
@@ -133,20 +156,22 @@ export default function OrdersPage({ service: providedService }: { service?: Ord
     changeDate(date.toISOString().slice(0, 10));
   }
   function changeFilter(refundedOnly: boolean) {
-    setQuery(current => ({ ...current, refundedOnly, page: 1 }));
+    replaceSellerQuery({ date: query.date, refundedOnly: refundedOnly ? 'true' : null, page: null });
+  }
+  function movePage(page: number) {
+    if (page === query.page) return;
+    replaceSellerQuery({ date: query.date, page: page > 1 ? String(page) : null });
   }
   const pages = Math.max(1, Math.ceil((result?.total ?? 0) / (result?.pageSize ?? ORDERS_PAGE_SIZE)));
-  const firstPage = Math.max(1, Math.min((result?.page ?? 1) - 1, pages - 3));
-  const visiblePages = Array.from({ length: Math.min(pages, 4) }, (_, index) => firstPage + index);
 
   return <div className={styles.page}>
     <PosHeader page="orders" initialHelp={false} />
     <main className={styles.body}>
       <div className={styles.dateRow}>
         <label className={styles.calendar}><CalendarIcon /><span className="sr-only">조회 날짜</span><input type="date" aria-label="조회 날짜" value={query.date} min={minDate} max={today} onChange={event => changeDate(event.target.value)} /></label>
-        <button type="button" className={styles.dateButton} aria-label="이전 날짜" disabled={query.date <= minDate} onClick={() => stepDate(-1)}><Image src={`${assets}/previous.svg`} alt="" width={16} height={16} /></button>
+        <button type="button" className={styles.dateButton} aria-label="이전 날짜" disabled={query.date <= minDate} onClick={() => stepDate(-1)}><Image src="/assets/icons/additional/Additional/Left-filled.svg" alt="" width={16} height={16} /></button>
         <h2>{dateTitle(query.date)}</h2>
-        <button type="button" className={styles.dateButton} aria-label="다음 날짜" disabled={query.date >= today} onClick={() => stepDate(1)}><Image src={`${assets}/next.svg`} alt="" width={16} height={16} /></button>
+        <button type="button" className={styles.dateButton} aria-label="다음 날짜" disabled={query.date >= today} onClick={() => stepDate(1)}><Image src="/assets/icons/additional/Additional/Right-filled.svg" alt="" width={16} height={16} /></button>
       </div>
       <div className={styles.filters}>
         <div className={styles.filtersGroup} role="group" aria-label="환불 상태">
@@ -154,47 +179,37 @@ export default function OrdersPage({ service: providedService }: { service?: Ord
             aria-pressed={Boolean(query.refundedOnly) === filter.refundedOnly}
             onClick={() => changeFilter(filter.refundedOnly)}>{filter.label}</button>)}
         </div>
-        <label className={styles.search}><span className="sr-only">상품·주문번호 검색</span><input type="search" placeholder="상품·주문번호 검색" value={query.search} onChange={event => setQuery(current => ({ ...current, search: event.target.value, page: 1 }))} /><span className={styles.searchIcon}><Image src={`${assets}/search.svg`} alt="" width={20} height={20.458} /></span></label>
+        <SellerSearch variant="orders" value={query.search} maxLength={searchLimit}
+          onChange={value => replaceSellerQuery({ date: query.date, q: value || null, page: null })} />
       </div>
-      {result && <p className={styles.count} aria-live="polite">총 {result.total.toLocaleString('ko-KR')}건</p>}
+      {result && result.total > 0 && <p className={styles.count} aria-live="polite">총 {result.total.toLocaleString('ko-KR')}건</p>}
       <section aria-label="주문 목록" aria-busy={loading}>
-        {loading ? <p role="status" className={styles.empty}>주문을 불러오는 중입니다.</p>
-          : error ? <div role="alert" className={styles.empty}><p>주문을 불러오지 못했어요.</p><button type="button" onClick={() => setRetry(current => current + 1)}>다시 불러오기</button></div>
-            : result && !result.orders.length ? <p className={styles.empty}>{query.search.trim() ? '검색 결과가 없습니다.' : '주문 목록이 없습니다'}</p>
+        {loading ? <SellerMessage>주문을 불러오는 중입니다.</SellerMessage>
+          : error ? <SellerMessage onRetry={() => setRetry(current => current + 1)}>주문을 불러오지 못했어요.</SellerMessage>
+            : result && !result.orders.length ? <SellerMessage>{query.search.trim() || query.refundedOnly ? '검색 결과가 없습니다.' : '주문 목록이 없습니다'}</SellerMessage>
               : result && <div className={styles.tableScroll}><table className={styles.table}>
                 <caption className="sr-only">{dateTitle(query.date)} 주문 목록</caption>
                 <colgroup><col className={styles.timeColumn} /><col className={styles.numberColumn} /><col /><col className={styles.methodColumn} /><col className={styles.amountColumn} /><col className={styles.refundColumn} /></colgroup>
                 <thead><tr>{['주문시각', '주문번호', '상품명/옵션', '결제수단', '결제금액', '환불'].map(title => <th scope="col" key={title}>{title}</th>)}</tr></thead>
                 <tbody>{result.orders.map(order => <tr key={order.id} id={`order-${order.id}`} tabIndex={-1}>
-                  <td><time dateTime={order.orderedAt}>{time(order.orderedAt)}</time></td><td className={styles.orderNo}>{order.orderNo}</td>
+                  <td><time dateTime={order.orderedAt}>{sellerTime(order.orderedAt)}</time></td><td className={styles.orderNo}>{order.orderNo}</td>
                   <OrderItemsCell order={order} /><td className={styles.bold}>{orderPaymentLabels[order.paymentMethod]}</td><td className={styles.bold}>{formatWon(order.paymentAmount)}</td>
                   <td>{order.refundStatus === 'none' ? <button type="button" aria-describedby="refund-note" className={styles.refund} onClick={() => { setRefundedOrder(null); setRefundMessage(''); setRefundOrder(order); }}>환불신청</button> : <span className={styles.refundState}>{order.refundStatus === 'pending' ? '환불 대기' : '환불 완료'}</span>}</td>
                 </tr>)}</tbody>
               </table></div>}
       </section>
-      {result && pages > 1 && <nav aria-label="주문 페이지" className={styles.pagination}>
-        <button type="button" aria-label="이전 페이지" disabled={result.page <= 1} onClick={() => setQuery(current => ({ ...current, page: result.page - 1 }))}>
-          <Image src={`${assets}/page-previous.svg`} alt="" width={24} height={24} />
-        </button>
-        {visiblePages.map(page => <button key={page} type="button" aria-label={`${page}페이지`}
-          aria-current={result.page === page ? 'page' : undefined}
-          onClick={() => setQuery(current => current.page === page ? current : { ...current, page })}>{page}</button>)}
-        <button type="button" aria-label="다음 페이지" disabled={result.page >= pages} onClick={() => setQuery(current => ({ ...current, page: result.page + 1 }))}>
-          <Image src={`${assets}/page-next.svg`} alt="" width={24} height={24} />
-        </button>
-      </nav>}
+      {result && <SellerPagination label="주문 페이지" page={result.page} pages={pages} onChange={movePage} />}
       <div className={styles.notes}>
         <p id="refund-note">온라인 주문은 결제 취소를 요청합니다. 현장 결제는 사용한 결제수단에서 별도로 환불해주세요.</p>
         {refundMessage && <p role="status">{refundMessage}</p>}
         {refundedOrder && refundedOrder.paymentMethod !== 'online' && <p>{manualRefundHelp[refundedOrder.paymentMethod]}</p>}
       </div>
     </main>
-    {refundedOrder && showRefundNotice && <div role="status" className={styles.refundToast}>
-      <span className={styles.refundInfo}><Image src={`${assets}/refund-info.svg`} alt="" width={21.5} height={21.5} /></span>
-      <p>{refundedOrder.paymentMethod === 'online' ? '환불 처리되었습니다' : '결제수단에 맞는 방법으로 별도 환불을 진행해주세요'} ({refundedOrder.refundRestoreStock
+    {refundedOrder && showRefundNotice && <SellerToast>
+      {refundedOrder.paymentMethod === 'online' ? '환불 처리되었습니다' : '결제수단에 맞는 방법으로 별도 환불을 진행해주세요'} ({refundedOrder.refundRestoreStock
         ? refundedOrder.stockNotRestored ? `재고에 추가하지 못한 항목 ${refundedOrder.stockNotRestored}개` : '재고 복원 완료'
-        : '재고 유지'})</p>
-    </div>}
+        : '재고 유지'})
+    </SellerToast>}
     {refundOrder && <RefundDialog orderNo={refundOrder.orderNo} onRefund={refund} onDismiss={() => setRefundOrder(null)} />}
   </div>;
 }

@@ -111,7 +111,7 @@ describe('QRshop 실제 카탈로그 경계', () => {
     }), { status: 404 })));
     render(<QrshopOrderClient storeSlug="shop1234" />);
     expect(await screen.findByRole('heading', { name: '존재하지 않는 상점입니다.' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '다시 시도' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '다시 불러오기' })).not.toBeInTheDocument();
   });
 
   it('API 실패 후 재시도하고 실제 주문을 만들어 상점 식별을 유지한다', async () => {
@@ -121,10 +121,10 @@ describe('QRshop 실제 카탈로그 경계', () => {
     vi.stubGlobal('fetch', fetcher);
     const createOrder = vi.spyOn(qrshopMockService, 'createOrder');
     render(<QrshopOrderClient storeSlug="shop1234" />);
-    expect(await screen.findByRole('heading', { name: '상품을 불러올 수 없습니다' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '상품을 불러오지 못했어요.' })).toBeInTheDocument();
     expect(screen.getByText('서버 오류')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '무슨무슨 키링 BLACK ORANGE 담기' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+    fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
     fireEvent.click(await screen.findByRole('button', { name: '티셔츠 담기' }));
     submit();
     await waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/qrshop/@shop1234/orders/api-order/payment'));

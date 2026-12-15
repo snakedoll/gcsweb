@@ -37,13 +37,10 @@
 .footer button { width: auto; min-height: 52px; padding: 14px 24px; }
 .filters { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .searchGroup { display: flex; align-items: center; gap: 8px; }
-.categoryFilter, .search { display: flex; align-items: center; height: 44px; border: 1px solid var(--color-neutral-5); border-radius: 12px; background: var(--color-neutral-2); }
+.categoryFilter { display: flex; align-items: center; height: 44px; border: 1px solid var(--color-neutral-5); border-radius: 12px; background: var(--color-neutral-2); }
 .categoryFilter { position: relative; width: 150px; }
 .categoryFilter select { width: 100%; height: 100%; padding: 8px 32px 8px 12px; appearance: none; background: transparent; color: var(--color-neutral-8); }
 .categoryFilter img { position: absolute; right: 12px; pointer-events: none; }
-.search { width: 260px; padding: 8px 12px 8px 16px; gap: 8px; }
-.search input { min-width: 0; width: 100%; background: transparent; }
-.search input::placeholder { color: var(--color-neutral-7); }
 .productTable { overflow-x: auto; border: 1px solid var(--color-neutral-5); border-radius: 12px; background: white; }
 .productTable table { width: 100%; min-width: 760px; table-layout: fixed; text-align: left; }
 .productTable th { height: 52px; background: var(--color-neutral-5); font-size: 13px; font-weight: 700; }
@@ -89,12 +86,8 @@
 .selectionBar button { width: auto; min-height: 44px; white-space: nowrap; }
 .selectionBar button:disabled { color: var(--color-neutral-6); }
 .selectionBar > div > button:last-child:disabled { color: var(--color-neutral-2); }
-.empty { padding: 64px 24px; text-align: center; color: var(--color-neutral-7); }
-.empty button { width: auto; margin-top: 16px; }
 .error { color: var(--color-danger-normal, #ce1e1b); }
-.notice { position: fixed; z-index: 30; top: 88px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: 10px; width: max-content; max-width: calc(100% - 32px); min-height: 50px; padding: 9px 16px; border-radius: 8px; background: var(--color-neutral-10); color: #f2f4f6; font-size: 17px; font-weight: 700; text-align: center; pointer-events: none; }
-.noticeIcon { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .body { padding: 16px; }
   .categoryTable { max-height: none; }
   .heading, .filters, .footer { flex-wrap: wrap; }
@@ -110,7 +103,6 @@
   .tableHeading span { display: none; }
   .searchGroup { width: 100%; }
   .categoryFilter { flex-shrink: 0; }
-  .search { flex: 1; min-width: 0; }
   .selectionBar { flex-wrap: wrap; padding: 16px; }
   .selectionBar > div { margin-left: auto; }
   .footer > div { margin-left: auto; }

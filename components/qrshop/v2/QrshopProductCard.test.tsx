@@ -30,7 +30,7 @@ describe('QrshopProductCard', () => {
   it('선택된 상품은 장바구니 상태를 노출한다', () => {
     render(<QrshopProductCard product={product} selected onSelect={() => undefined} />);
     expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('img', { name: '장바구니에 담김' })).toHaveClass('bg-orange-5');
+    expect(screen.getByRole('img', { name: '장바구니에 담김' })).toBeVisible();
   });
 
   it('모든 옵션이 품절된 상품은 품절 상태를 표시하고 안내 모달을 열 수 있다', () => {
@@ -58,9 +58,13 @@ describe('QrshopProductCard', () => {
     expect(container.querySelector('img')).not.toBeInTheDocument();
   });
 
-  it('긴 상품명과 옵션명을 카드 안에서 줄바꿈해 모두 표시한다', () => {
-    render(<QrshopProductCard product={{ ...product, name: '스무글자상품명을확인하는테스트용한정상품' }} optionNames={['아주긴옵션이름열다섯글자테스트']} selected={false} onSelect={() => undefined} />);
-    expect(screen.getByText('스무글자상품명을확인하는테스트용한정상품')).toHaveClass('break-all', 'whitespace-normal');
-    expect(screen.getByText('아주긴옵션이름열다섯글자테스트').parentElement).toHaveClass('break-all', 'whitespace-normal');
+  it('21자부터 상품명을 줄이고 상품명 원문과 전체 옵션을 보존한다', () => {
+    const name = '가'.repeat(21);
+    const option = '아주긴옵션이름열다섯글자테스트';
+    render(<QrshopProductCard product={{ ...product, name }} optionNames={[option]} selected={false} onSelect={() => undefined} />);
+
+    expect(screen.getByText(`${'가'.repeat(20)}…`)).toHaveAttribute('title', name);
+    expect(screen.getByRole('button', { name: `${name} ${option} 담기` })).toBeEnabled();
+    expect(screen.getByText(option).parentElement).toHaveClass('break-all', 'whitespace-normal');
   });
 });

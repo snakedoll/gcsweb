@@ -1,8 +1,9 @@
 'use client';
 
+import SellerToast, { useToastTimeout } from '../SellerToast';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { sellerApiErrorMessage } from '@/lib/services/seller-store-api-service';
 import Button from '@/components/ui/button/Button';
 import TextField from '@/components/ui/common/TextField';
@@ -12,7 +13,6 @@ import ProductDialog from './ProductDialog';
 import { sellerRoutes } from '@/lib/routes';
 import { productAssets } from './ProductsShell';
 import styles from './products.module.css';
-import landingStyles from '../landing.module.css';
 
 type OptionRow = { key: number; id?: string; name: string; price: string; stock: string };
 const validNumber = (value: string) => /^\d+$/.test(value) && Number.isSafeInteger(Number(value));
@@ -49,11 +49,7 @@ export default function ProductForm({ product, storeId, categories, service, onS
   const optionStructureLocked = Boolean(product?.hasSalesHistory);
   const categorySearch = categoryQuery.trim().toLocaleLowerCase();
   const matchingCategories = categories.filter(item => item.toLocaleLowerCase().includes(categorySearch));
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 4000);
-    return () => clearTimeout(timer);
-  }, [toast]);
+  useToastTimeout(toast, setToast);
   const totalStock = options.reduce((sum, option) => sum + (validNumber(option.stock) ? Number(option.stock) : 0), 0);
   const valid = name.trim().length > 0 && name.length <= 20 && validNumber(price) && (usesOptions
     ? options.length > 0 && Number.isSafeInteger(totalStock) && options.every(option => option.name.trim().length > 0 && option.name.length <= 18 && validNumber(option.price) && validNumber(option.stock))
@@ -126,7 +122,7 @@ export default function ProductForm({ product, storeId, categories, service, onS
             <input ref={fileRef} className="sr-only" type="file" id="product-image" accept="image/jpeg,image/png,image/webp" aria-describedby="product-image-help" aria-label="상품 이미지 선택" disabled={locked || imagePending} onChange={event => { void selectImage(event.target.files?.[0]); }} />
             <button className={styles.upload} type="button" aria-label="상품 이미지 등록" disabled={locked || imagePending} onClick={() => fileRef.current?.click()}>
             {imageUrl ? <Image src={imageUrl} alt="상품 이미지 미리보기" width={210} height={210} unoptimized className={imageUrl === `${productAssets}/bag.png` ? styles.bagImage : styles.productImage} />
-              : <Image src={`${productAssets}/upload.svg`} alt="" width={70} height={70} />}
+              : <Image src={`${productAssets}/product-upload.svg`} alt="" width={70} height={70} />}
           </button>
             {imageUrl && <button type="button" className={styles.removeImage} aria-label="상품 이미지 삭제" disabled={locked || imagePending} onClick={removeImage}>
             <Image src={`${productAssets}/image-close.svg`} alt="" width={30} height={30} />
@@ -178,7 +174,7 @@ export default function ProductForm({ product, storeId, categories, service, onS
                 <input aria-label={`옵션 재고 ${index + 1}`} placeholder="재고를 입력해주세요." inputMode="numeric" value={displayNumber(option.stock)} disabled={locked} onChange={event => changeOption(option.key, 'stock', numberInput(event.target.value, option.stock))} />
                 {!optionStructureLocked && <button type="button" aria-label={`옵션 ${index + 1} 삭제`} disabled={locked} onClick={() => { setOptions(current => current.filter(item => item.key !== option.key)); if (options.length === 1) setUsesOptions(false); }}><Image src={`${productAssets}/option-close.svg`} width={30} height={30} alt="" /></button>}
               </div>)}
-              {!optionStructureLocked && <button type="button" className={styles.addOption} aria-label="옵션 추가" disabled={locked} onClick={addOption}><Image src={`${productAssets}/plus.svg`} width={24} height={24} alt="" /></button>}
+              {!optionStructureLocked && <button type="button" className={styles.addOption} aria-label="옵션 추가" disabled={locked} onClick={addOption}><Image src={`${productAssets}/option-add.svg`} width={24} height={24} alt="" /></button>}
             </div>}
           </div>
           <Button type="submit" color="orange" className={styles.submit} disabled={!valid || locked || imagePending}>{product ? '상품 수정하기' : '상품 등록하기'}</Button>
@@ -186,10 +182,8 @@ export default function ProductForm({ product, storeId, categories, service, onS
         </div>
       </div>
     </form>
-    {toast && <div role="alert" className={landingStyles.toast}>
-      <Image src="/assets/seller/info.svg" alt="" width={21.5} height={21.5} /><p>{toast.message}</p>
-    </div>}
-    {completed && <ProductDialog kind="updated" onDismiss={() => router.push(sellerRoutes.products)} />}
+    {toast && <SellerToast alert variant="home">{toast.message}</SellerToast>}
+    {completed && <ProductDialog kind="updated" onDismiss={() => router.replace(sellerRoutes.products)} />}
     {confirming && <ProductDialog kind="create" onConfirm={save} onDismiss={() => setConfirming(false)} />}
   </>;
 }

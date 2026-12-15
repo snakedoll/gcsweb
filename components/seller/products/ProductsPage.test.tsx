@@ -5,17 +5,17 @@ import SellerProvider from '../SellerProvider';
 import { StoreApiError } from '@/lib/services/seller-store-api-service';
 import ProductsPage from './ProductsPage';
 
-const push = vi.hoisted(() => vi.fn());
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), usePathname: () => '/seller/products', useSearchParams: () => new URLSearchParams() }));
+const replace = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }), usePathname: () => '/seller/products', useSearchParams: () => new URLSearchParams() }));
 beforeEach(() => {
-  push.mockReset();
+  replace.mockReset();
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
   Object.defineProperties(HTMLDialogElement.prototype, {
     showModal: { configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute('open', ''); this.querySelector('button')?.focus(); } },
     close: { configurable: true, value: function (this: HTMLDialogElement) { this.removeAttribute('open'); } },
   });
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); window.history.replaceState(null, '', '/'); vi.restoreAllMocks(); vi.useRealTimers(); });
 const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 async function ready({ form = false, count = 36, id }: { form?: boolean; count?: number; id?: string } = {}) {
   const service = createMockSellerHomeService('success', { catalog: true, productCount: count });
@@ -25,6 +25,24 @@ async function ready({ form = false, count = 36, id }: { form?: boolean; count?:
 }
 
 describe('상품 관리 v2 화면', () => {
+
+  it('URL의 카테고리·검색·페이지를 불러온 뒤 페이지 이동과 검색 초기화를 저장한다', async () => {
+    const params = new URLSearchParams({ q: '가방', page: '2', source: 'menu' });
+    window.history.replaceState(null, '', `/seller/products?${params}#catalog`);
+    const { view } = await ready();
+    expect(screen.getByRole('button', { name: '2페이지', current: 'page' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '카테고리 필터' }));
+    fireEvent.click(screen.getByRole('button', { name: '신발' }));
+    expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({ category: '신발', q: '가방', source: 'menu' });
+    expect(window.location.hash).toBe('#catalog');
+    view.unmount();
+
+    await ready();
+    expect(screen.getByRole('button', { name: '카테고리 필터' })).toHaveTextContent('신발');
+    expect(screen.getByLabelText('상품 검색')).toHaveValue('가방');
+    expect(screen.getByText('검색 결과가 없습니다.')).toBeInTheDocument();
+  });
+
   it.each([false, true])('목록 및 등록 화면에서 판매 이력이 있는 큰 카드는 수정만 표시한다 (form=%s)', async form => {
     await ready({ form, count: 3 });
     const cards = within(screen.getByRole('list', { name: '상품 목록' })).getAllByRole('listitem');
@@ -38,7 +56,7 @@ describe('상품 관리 v2 화면', () => {
     expect(items()).toHaveLength(20);
     fireEvent.click(screen.getByRole('button', { name: '다음 페이지' })); expect(items()).toHaveLength(16);
     change('상품 검색', '가방'); expect(items()).toHaveLength(20);
-    expect(screen.getByRole('button', { name: '1' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: '1페이지' })).toHaveAttribute('aria-current', 'page');
     fireEvent.click(screen.getByRole('button', { name: '카테고리 필터' })); fireEvent.click(screen.getByRole('button', { name: '신발' }));
     expect(screen.getByText('검색 결과가 없습니다.')).toBeInTheDocument();
     change('상품 검색', ''); expect(items()).toHaveLength(3);
@@ -101,9 +119,9 @@ describe('상품 관리 v2 화면', () => {
     change('상품명', '이름 수정'); fireEvent.click(screen.getByRole('button', { name: '상품 수정하기' }));
     const dialog = await screen.findByRole('dialog', { name: '상품 수정 완료' });
     expect(dialog).toHaveTextContent('상품 수정이 완료되었습니다.');
-    expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole('button', { name: '확인' }));
-    expect(push).toHaveBeenCalledWith('/seller/products');
+    expect(replace).toHaveBeenCalledWith('/seller/products');
     expect((await service.getProducts()).items[1].name).toBe('이름 수정'); expect((await service.getProducts()).total).toBe(3);
     expect((await service.getProducts()).items[1].options).toEqual(previousOptions.slice(1));
     expect(screen.queryByText('NEW')).not.toBeInTheDocument();
@@ -165,7 +183,7 @@ describe('상품 관리 v2 화면', () => {
     change('상품명', '수정 중인 이름'); fireEvent.click(screen.getByRole('button', { name: '상품 수정하기' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('수정하지 못했어요.');
     expect(screen.getByLabelText('상품명')).toHaveValue('수정 중인 이름');
-    expect((await service.getProducts()).items[0].name).toBe('무슨무슨가방'); expect(push).not.toHaveBeenCalled();
+    expect((await service.getProducts()).items[0].name).toBe('무슨무슨가방'); expect(replace).not.toHaveBeenCalled();
   });
 
   it.each([0, 1, 6, 7])('최근 상품은 등록 수 %i개에서 최대 6개를 표시한다', async count => {
@@ -239,9 +257,9 @@ describe('상품 관리 v2 화면', () => {
     fireEvent.click(screen.getByRole('button', { name: '상품 수정하기' }));
     const dialog = await screen.findByRole('dialog', { name: '상품 수정 완료' });
     expect((await service.getProducts()).items[0].imageUrl).toBeUndefined();
-    expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
     fireEvent(dialog, new Event('cancel', { bubbles: false, cancelable: true }));
-    expect(push).toHaveBeenCalledWith('/seller/products');
+    expect(replace).toHaveBeenCalledWith('/seller/products');
   });
   it('수정 처리 중과 완료 모달 표시 중에 중복 제출을 막는다', async () => {
     const { service } = await ready({ form: true, id: 'landing-product-1', count: 1 });
@@ -256,7 +274,7 @@ describe('상품 관리 v2 화면', () => {
     expect(button).toBeDisabled(); expect(save).toHaveBeenCalledTimes(1);
     release(); await screen.findByRole('dialog', { name: '상품 수정 완료' });
     fireEvent.submit(screen.getByRole('form', { name: '상품 수정' }));
-    expect(save).toHaveBeenCalledTimes(1); expect(push).not.toHaveBeenCalled();
+    expect(save).toHaveBeenCalledTimes(1); expect(replace).not.toHaveBeenCalled();
   });
   it.each([false, true])('저장 후 재조회 실패는 저장 실패와 구분한다 (edit=%s)', async edit => {
     const { service } = await ready({ form: true, count: 1, id: edit ? 'landing-product-1' : undefined });

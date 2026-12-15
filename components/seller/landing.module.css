@@ -2,8 +2,6 @@
 .page button:focus-visible, .page a:focus-visible, .dialog button:focus-visible, .dialog a:focus-visible, .dialog input:focus-visible {
   outline: 2px solid var(--color-orange-6); outline-offset: 3px;
 }
-.header { height: 58px; padding-top: 15px; display: flex; justify-content: center; overflow: hidden; background: var(--color-neutral-3); box-shadow: 0 1px 2px #6351491a; }
-.header img { flex: none; max-width: none; width: 1392px; height: 25px; }
 .main { width: min(1058px, calc(100% - 48px)); margin: 0 auto; padding: 53px 0; display: flex; flex-direction: column; gap: 24px; }
 .overview, .products, .emptyProducts { width: min(1057px, 100%); background: var(--color-neutral-1); border-radius: 16px; }
 .overview { padding: 32px; display: flex; flex-direction: column; gap: 25px; }
@@ -37,20 +35,8 @@
 .carouselButtonSlot { width: 24px; height: 40px; flex: none; }
 .productList { display: flex; flex: 1; gap: 24px; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .productList::-webkit-scrollbar { display: none; }
-.productCard { display: flex; align-items: center; gap: 17px; width: 353px; flex: none; padding: 16px; border: 1px solid var(--color-neutral-5); border-radius: 14px; }
-.productImage { width: 140px; height: 140px; flex: none; border-radius: 6.813px; object-fit: cover; }
-.productPlaceholder { background: var(--color-orange-2); }
-.productInfo { width: 162px; flex: none; display: flex; flex-direction: column; gap: 19px; }
-.productName { display: flex; gap: 5px; align-items: center; }
-.productName > span { @apply text-[11px] font-normal leading-[150%] tracking-[0]; flex: none; max-width: 56px; padding: 1px 6px; border-radius: 4px; background: var(--color-orange-3); color: var(--color-neutral-10); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.productName h3 { @apply text-[17px] font-bold leading-[150%] tracking-[0]; color: var(--color-neutral-12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.price { @apply text-[17px] font-bold leading-[150%] tracking-[0]; color: var(--color-neutral-12); margin-top: 5px; }
-.stock { @apply text-[13px] font-normal leading-[150%] tracking-[-0.02em]; color: var(--color-neutral-8); margin-top: 5px; }
-.productActions { display: flex; gap: 10px; }
-.productActions button, .productActions a { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--color-neutral-6); font-weight: 700; width: 76px; height: 39px; border-radius: 6px; padding: 8px; background: var(--color-neutral-1); color: var(--color-neutral-7); }
 .carouselButton { width: 24px; height: 40px; flex: none; }
 .carouselButton:disabled { opacity: .25; cursor: default; }
-.previousButton img { transform: rotate(180deg); }
 .emptyProducts { min-height: 318px; padding: 50px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; text-align: center; }
 .emptyProducts h2 { font-size: 34px; font-weight: 700; line-height: 1.5; }
 .emptyProducts p { font-size: 24px; line-height: 1.5; color: var(--color-neutral-8); }
@@ -61,15 +47,10 @@
 .shortcuts button, .shortcuts > a { padding: 19px 26px; background: var(--color-neutral-1); border-radius: 14px; text-align: left; }
 .shortcuts span { @apply text-[24px] font-bold leading-[150%] tracking-[0]; display: flex; align-items: center; gap: 8px; }
 .shortcuts p { margin-top: 5px; font-size: 20px; line-height: 1.5; color: var(--color-neutral-8); }
-.toast { position: fixed; z-index: 40; top: 86px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100% - 32px); min-height: 50px; width: max-content; padding: 9px 16px; border: 1px solid var(--color-orange-4); border-radius: 8px; background: white; color: var(--color-orange-4); }
-.toast img { flex: none; }
-.toast p { @apply text-[19px] font-bold leading-[155%] tracking-[0]; }
 .skeleton { display: grid; gap: 24px; width: 100%; }
 .skeleton > div { height: 385px; border-radius: 16px; background: var(--color-neutral-1); animation: pulse 1.5s ease-in-out infinite; }
 .skeleton > div:nth-child(2) { height: 318px; }
 .skeleton > div:nth-child(3) { height: 109px; }
-.error { min-height: 385px; padding: 32px; border-radius: 16px; background: white; display: flex; flex-direction: column; gap: 18px; align-items: center; justify-content: center; text-align: center; }
-.error h2 { @apply text-[24px] font-bold leading-[150%] tracking-[0]; }
 .dialog { position: fixed; margin: auto; max-width: calc(100% - 32px); max-height: calc(100dvh - 32px); border: 0; padding: 0; overflow-y: auto; color: var(--color-neutral-12); background: white; }
 .dialog::backdrop { background: rgb(0 0 0 / .5); }
 .qrDialog { width: 597px; border-radius: 20px; padding: 27px 36px 40px; }
@@ -98,7 +79,7 @@
 .deleteError { @apply text-[15px] font-normal leading-[150%] tracking-[0]; margin: 0 24px 20px; color: var(--color-danger); text-align: center; }
 @keyframes pulse { 50% { opacity: .5; } }
 @media (prefers-reduced-motion: reduce) { .skeleton > div { animation: none; } }
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .stats { gap: 12px; }
   .stats > div { padding: 14px; }
   .stats dd { font-size: 28px; }
@@ -106,7 +87,7 @@
   .shortcuts p { font-size: 17px; }
   .shortcuts span { font-size: 22px; }
 }
-@media (max-width: 600px) {
+@media (max-width: 767px) {
   .main { width: calc(100% - 32px); padding: 24px 0; gap: 16px; }
   .overview { padding: 20px; }
   .profile { flex-direction: column; align-items: flex-start; gap: 20px; }
@@ -128,8 +109,6 @@
   .shortcuts { grid-template-columns: 1fr; gap: 12px; }
   .shortcuts button, .shortcuts > a { padding: 19px 24px; }
   .shortcuts p { font-size: 18px; }
-  .toast { top: 70px; }
-  .toast p { font-size: 15px; }
   .qrDialog { padding: 24px 20px; }
   .qrHeader h2 { font-size: 22px; }
   .qrImage { margin: 28px auto; }

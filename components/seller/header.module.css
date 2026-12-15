@@ -1,0 +1,10 @@
+.header { position: relative; display: flex; align-items: center; gap: 44px; height: 58px; padding: 0 24px; box-shadow: 0 1px 2px #6351491a; }
+.header[data-variant="home"] { justify-content: center; overflow: hidden; background: var(--color-neutral-3); }
+.header[data-variant="home"] img { flex: none; max-width: none; width: 1392px; height: 25px; }
+.header[data-variant="back"] a { flex-shrink: 0; }
+.header h1 { font-size: 17px; font-weight: 700; line-height: 1.5; }
+.header[data-variant="operations"] { height: 72px; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--color-neutral-5); box-shadow: none; }
+@media (max-width: 767px) {
+  .header { gap: 24px; padding: 0 16px; }
+  .header[data-variant="operations"] { padding: 0 12px; }
+}

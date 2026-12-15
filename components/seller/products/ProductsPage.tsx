@@ -1,5 +1,8 @@
 'use client';
 
+import SellerPagination from '../SellerPagination';
+import SellerMessage from '../SellerMessage';
+import SellerSearch from '../SellerSearch';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -7,10 +10,11 @@ import { sellerApiErrorMessage } from '@/lib/services/seller-store-api-service';
 import type { SalesProduct, SalesStore } from '@/types/seller';
 import { useRequiredSellerService } from '../SellerProvider';
 import { sellerRoutes } from '@/lib/routes';
-import ProductsShell, { productAssets } from './ProductsShell';
+import ProductsShell from './ProductsShell';
 import ProductGrid from './ProductGrid';
 import ProductDialog from './ProductDialog';
 import ProductForm from './ProductForm';
+import { replaceSellerQuery, sellerPageParam, useSellerQuery } from '../hooks/useSellerQuery';
 import styles from './products.module.css';
 
 export default function ProductsPage({ form = false, productId }: { form?: boolean; productId?: string }) {
@@ -18,10 +22,12 @@ export default function ProductsPage({ form = false, productId }: { form?: boole
   const [data, setData] = useState<{ products: SalesProduct[]; categories: string[]; store: SalesStore | null } | null>(null);
   const [newestProductId, setNewestProductId] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('');
+  const params = useSellerQuery();
+  const query = params.get('q') ?? '';
+  const requestedCategory = params.get('category') ?? '';
+  const category = data?.categories.includes(requestedCategory) ? requestedCategory : '';
+  const page = sellerPageParam(params.get('page'));
   const [filterOpen, setFilterOpen] = useState(false);
-  const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<SalesProduct | null>(null);
   const request = useRef(0);
   const filterRef = useRef<HTMLDivElement>(null);
@@ -34,7 +40,7 @@ export default function ProductsPage({ form = false, productId }: { form?: boole
     }
   }, [service]);
   useEffect(() => {
-    void refresh().catch(error => setError(sellerApiErrorMessage(error, '상품을 불러오지 못했어요. 다시 시도해주세요.')));
+    void refresh().catch(error => setError(sellerApiErrorMessage(error, '상품을 불러오지 못했어요.')));
     const activeRequest = request;
     return () => { activeRequest.current++; };
   }, [refresh]);
@@ -42,16 +48,21 @@ export default function ProductsPage({ form = false, productId }: { form?: boole
   const filtered = (data?.products ?? []).filter(product => (!category || product.category === category) && product.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   const totalPages = Math.max(1, Math.ceil(filtered.length / 20));
   const currentPage = Math.min(page, totalPages);
-  useEffect(() => { if (page > totalPages) setPage(totalPages); }, [page, totalPages]);
+  useEffect(() => {
+    if (!form && data && page > totalPages) replaceSellerQuery({ page: totalPages > 1 ? String(totalPages) : null });
+  }, [form, data, page, totalPages]);
   const editing = productId ? data?.products.find(product => product.id === productId) : undefined;
-  function movePage(next: number) { setPage(next); document.getElementById('products-title')?.scrollIntoView({ block: 'start' }); }
+  function movePage(next: number) { replaceSellerQuery({ page: next > 1 ? String(next) : null }); document.getElementById('products-title')?.scrollIntoView({ block: 'start' }); }
 
   return <ProductsShell form={form}>
-    {error ? <p role="alert" className={styles.empty}>{error} <button onClick={() => { setError(''); void refresh().catch(error => setError(sellerApiErrorMessage(error, '상품을 불러오지 못했어요. 다시 시도해주세요.'))); }}>다시 불러오기</button></p>
-      : !data ? <p role="status" className={styles.empty}>상품을 불러오는 중입니다.</p>
-      : !data.store ? <p className={styles.empty}>상점을 먼저 등록해주세요. <Link href={sellerRoutes.home}>판매 관리 홈으로</Link></p>
+    {error ? <SellerMessage onRetry={() => {
+      setError('');
+      void refresh().catch(error => setError(sellerApiErrorMessage(error, '상품을 불러오지 못했어요.')));
+    }}>{error}</SellerMessage>
+      : !data ? <SellerMessage>상품을 불러오는 중입니다.</SellerMessage>
+      : !data.store ? <SellerMessage>상점을 먼저 등록해주세요. <Link href={sellerRoutes.home}>판매 관리 홈으로</Link></SellerMessage>
       : form ? <>
-        {productId && !editing ? <p className={styles.empty}>상품을 찾을 수 없어요. <Link href={sellerRoutes.products}>전체 상품으로</Link></p>
+        {productId && !editing ? <SellerMessage>상품을 찾을 수 없어요. <Link href={sellerRoutes.products}>전체 상품으로</Link></SellerMessage>
           : <ProductForm key={productId ?? 'new'} product={editing} storeId={data.store.id} categories={data.categories}
             service={service} onSaved={saved => {
               if (!editing) setNewestProductId(saved.id);
@@ -60,7 +71,7 @@ export default function ProductsPage({ form = false, productId }: { form?: boole
         {(!productId || editing) && <section className={styles.registered} aria-label="최근 등록된 상품">
           <h2>최근 등록된 상품</h2>
           {data.products.length ? <ProductGrid products={data.products.slice(0, 6)} newestProductId={productId ? null : newestProductId} onDelete={setDeleting} />
-            : <p className={styles.recentEmpty}>아직 등록된 상품이 없습니다.</p>}
+            : <SellerMessage variant="recent">아직 등록된 상품이 없습니다.</SellerMessage>}
         </section>}
       </> : <>
         <div className={styles.filters}>
@@ -68,26 +79,17 @@ export default function ProductsPage({ form = false, productId }: { form?: boole
             onKeyDown={event => { if (event.key === 'Escape') { setFilterOpen(false); filterRef.current?.querySelector('button')?.focus(); } }}>
             <button type="button" aria-label="카테고리 필터" aria-expanded={filterOpen} aria-controls="product-categories"
               className={filterOpen ? styles.filterActive : ''} onClick={() => setFilterOpen(!filterOpen)}>
-              {category || '전체'}<Image src={`${productAssets}/down.svg`} alt="" width={20} height={20} className={filterOpen ? styles.rotated : ''} />
+              {category || '전체'}<Image src="/assets/icons/additional/Additional/Down-filled.svg" alt="" width={20} height={20} className={filterOpen ? styles.rotated : ''} />
             </button>
             {filterOpen && <div id="product-categories" className={styles.menu}>
-              {['', ...data.categories].map(name => <button type="button" key={name} onClick={() => { setCategory(name); setPage(1); setFilterOpen(false); filterRef.current?.querySelector('button')?.focus(); }}>{name || '전체'}</button>)}
+              {['', ...data.categories].map(name => <button type="button" key={name} onClick={() => { replaceSellerQuery({ category: name || null, page: null }); setFilterOpen(false); filterRef.current?.querySelector('button')?.focus(); }}>{name || '전체'}</button>)}
             </div>}
           </div>
-          <label className={styles.search}>
-            <span className="sr-only">상품 검색</span>
-            <input value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} placeholder="상품 검색" />
-            <Image src={`${productAssets}/search.svg`} alt="" width={20} height={20.458} />
-          </label>
+          <SellerSearch variant="products" value={query} onChange={value => replaceSellerQuery({ q: value || null, page: null })} />
         </div>
         {filtered.length ? <ProductGrid products={filtered.slice((currentPage - 1) * 20, currentPage * 20)} onDelete={setDeleting} />
-          : <p className={styles.listEmpty}>{data.products.length ? '검색 결과가 없습니다.' : '아직 등록된 상품이 없습니다.'}</p>}
-        {totalPages > 1 && <nav aria-label="페이지네이션" className={styles.pagination}>
-          <button disabled={currentPage === 1} aria-label="이전 페이지" onClick={() => movePage(currentPage - 1)}><Image src={`${productAssets}/page-left.svg`} alt="" width={24} height={24} /></button>
-          {Array.from({ length: Math.min(totalPages, 5) }, (_, index) => Math.min(Math.max(1, currentPage - 2), Math.max(1, totalPages - 4)) + index).map(number =>
-            <button key={number} aria-current={number === currentPage ? 'page' : undefined} onClick={() => movePage(number)}>{number}</button>)}
-          <button disabled={currentPage === totalPages} aria-label="다음 페이지" onClick={() => movePage(currentPage + 1)}><Image src={`${productAssets}/page-right.svg`} alt="" width={24} height={24} /></button>
-        </nav>}
+          : <SellerMessage variant="products">{data.products.length ? '검색 결과가 없습니다.' : '아직 등록된 상품이 없습니다.'}</SellerMessage>}
+        <SellerPagination label="페이지네이션" page={currentPage} pages={totalPages} onChange={movePage} />
       </>}
     {deleting && <ProductDialog kind="delete" onDismiss={() => setDeleting(null)} onConfirm={async () => { await service.deleteProduct(deleting.id); await refresh(); }} />}
   </ProductsShell>;

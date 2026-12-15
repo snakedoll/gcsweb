@@ -1,3 +1,4 @@
+import SellerHeader from './SellerHeader';
 import type { ReactNode } from 'react';
 import posStyles from './pos/pos.module.css';
 import styles from './state-view.module.css';
@@ -7,7 +8,7 @@ export default function SellerStateView({ title, message, alert = false, childre
   title?: string; message: string; alert?: boolean; children?: ReactNode;
 }) {
   return <div className={posStyles.page}>
-    {title && <header className={posStyles.header}><h1 className={posStyles.title}>{title}</h1></header>}
+    {title && <SellerHeader variant="operations"><h1 className={posStyles.title}>{title}</h1></SellerHeader>}
     <main className={title ? styles.body : styles.fullBody}>
       <p role={alert ? 'alert' : 'status'}>{message}</p>
       {children}

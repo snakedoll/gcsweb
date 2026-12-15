@@ -37,7 +37,7 @@ describe('v2 판매 이력과 상점 서비스', () => {
     await service.saveProduct(productInput);
     await service.deleteStore();
     expect(await service.getStore()).toBeNull();
-    expect(await service.getProducts()).toEqual({ items: [], total: 0, newestProductId: null });
+    expect(await service.getProducts()).toEqual({ items: [], total: 0 });
     expect(await service.getSellerSummary()).toMatchObject({ store: null, productCount: 0, recentProducts: [], todayRevenue: 0, todaySalesCount: 0 });
     await expect(service.getVisitorOrderQr()).rejects.toThrow();
     await expect(service.saveProduct(productInput)).rejects.toThrow();

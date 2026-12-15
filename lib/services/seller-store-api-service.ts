@@ -24,7 +24,6 @@ export function sellerApiErrorMessage(error: unknown, fallback: string): string 
 export function createStoreApiService(): SellerService {
   let currentStore: SalesStore | null | undefined;
   let categories: CategoryResponse[] = [];
-  let newestProductId: string | null = null;
   const mapStore = (data: StoreResponse): SalesStore => ({
     id: data.storeId, name: data.name, storeIdentifier: data.storeSlug, visitorOrderUrl: data.storeUrl,
     hasSalesHistory: data.hasSalesHistory ?? currentStore?.hasSalesHistory ?? false,
@@ -90,7 +89,7 @@ export function createStoreApiService(): SellerService {
     getSellerSummary,
     async getProducts() {
       const store = currentStore === undefined ? await getStore() : currentStore;
-      if (!store) return { items: [], total: 0, newestProductId: null };
+      if (!store) return { items: [], total: 0 };
       const items: SalesProduct[] = [];
       let page = 1;
       let result: ProductListResponse;
@@ -99,7 +98,7 @@ export function createStoreApiService(): SellerService {
         result = await request<ProductListResponse>(`/products?page=${page++}&pageSize=100`);
         items.push(...result.products.map(product => mapProduct(product, store.id)));
       } while (result.hasNext);
-      return { items, total: result.total, newestProductId };
+      return { items, total: result.total };
     },
     async getCategories() {
       const data = await request<{ categories: CategoryResponse[] }>('/categories');
@@ -136,12 +135,10 @@ export function createStoreApiService(): SellerService {
           })) : [],
         }),
       });
-      if (!id) newestProductId = data.product.id;
       return mapProduct(data.product, store.id);
     },
     async deleteProduct(id) {
       await request(`/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
-      if (newestProductId === id) newestProductId = null;
       return getSellerSummary();
     },
     async uploadProductImage(file) {

@@ -1,5 +1,7 @@
 'use client';
 
+import ReloadButton from '@/components/ui/common/ReloadButton';
+import SellerToast from '../SellerToast';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -117,9 +119,9 @@ export function ApiStaffInvitePage({ inviteCode }: { inviteCode: string }) {
     return <main className={styles.page}>
       <section className={`${styles.card} ${styles.inviteCard}`} aria-labelledby="staff-invite-title">
         <h1 id="staff-invite-title" role={loading ? 'status' : 'alert'}>
-          {loading ? '초대 정보를 불러오고 있습니다' : '초대 정보를 불러오지 못했습니다'}
+          {loading ? '초대 정보를 불러오는 중입니다.' : '초대 정보를 불러오지 못했어요.'}
         </h1>
-        {!loading && <Button type="button" color="orange" size="m" onClick={() => setState({ type: 'loading' })}>다시 시도하기</Button>}
+        {!loading && <ReloadButton onClick={() => setState({ type: 'loading' })} />}
       </section>
     </main>;
   }
@@ -142,7 +144,7 @@ function StaffInviteView({ valid, status, shopName, ready, sending, sent, error,
     return <main className={styles.page}>
       <section className={`${styles.card} ${styles.invalid}`} aria-labelledby="staff-invite-title">
         <div className={styles.invalidIcon}><picture>
-          <source media="(max-width: 600px)" srcSet={`${assets}/invalid-mobile.svg`} />
+          <source media="(max-width: 767px)" srcSet={`${assets}/invalid-mobile.svg`} />
           <Image src={`${assets}/invalid.svg`} alt="" width={60} height={52.5} />
         </picture></div>
         <h1 id="staff-invite-title">유효하지 않은 링크입니다</h1>
@@ -159,22 +161,18 @@ function StaffInviteView({ valid, status, shopName, ready, sending, sent, error,
   const description = waiting ? '소유자가 승인하면 자동으로 이동합니다' : '상점 소유자가 승인하면 이용할 수 있습니다';
 
   return <main className={styles.page}>
-    {(requestFailed || (sent && status === 'pending')) && <div className={styles.toast} role={requestFailed ? 'alert' : 'status'}>
-      <picture className={styles.toastIcon}>
-        <source media="(max-width: 600px)" srcSet={`${assets}/info-mobile.svg`} />
-        <Image src="/assets/seller/orders/refund-info.svg" alt="" width={21.5} height={21.5} />
-      </picture>
-      <span>{requestFailed ? '요청을 보내지 못했습니다. 다시 시도해주세요.' : '요청을 보냈습니다'}</span>
-    </div>}
+    {(requestFailed || (sent && status === 'pending')) && <SellerToast variant="invite" alert={requestFailed}>
+      {requestFailed ? '요청을 보내지 못했습니다. 다시 시도해주세요.' : '요청을 보냈습니다'}
+    </SellerToast>}
     <section className={`${styles.card} ${styles.inviteCard}`} aria-labelledby="staff-invite-title">
       <div className={styles.message}>
         <div className={styles.brand}>
           <div className={styles.brandIcon} aria-hidden="true">
             {waiting ? <picture className={styles.pendingIcon}>
-              <source media="(max-width: 600px)" srcSet={`${assets}/pending-mobile.svg`} />
+              <source media="(max-width: 767px)" srcSet={`${assets}/pending-mobile.svg`} />
               <Image src={`${assets}/pending.svg`} alt="" width={45.9103} height={53.75} />
             </picture> : <picture className={styles.requestIcon}>
-              <source media="(max-width: 600px)" srcSet={`${assets}/request-mobile.svg`} />
+              <source media="(max-width: 767px)" srcSet={`${assets}/request-mobile.svg`} />
               <Image src={`${assets}/request.svg`} alt="" width={60} height={60} />
             </picture>}
           </div>

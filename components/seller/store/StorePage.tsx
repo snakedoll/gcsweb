@@ -1,7 +1,8 @@
 'use client';
 
+import SellerMessage from '../SellerMessage';
+import SellerHeader from '../SellerHeader';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Modal from '@/components/ui/common/Modal';
@@ -25,12 +26,10 @@ export default function StorePage() {
     return () => { active = false; };
   }, [service, reload]);
   return <div className={styles.page}>
-    <header className={styles.header}>
-      <Link href={sellerRoutes.home} aria-label="판매 관리 홈으로"><Image src="/assets/seller/products/back.svg" alt="" width={28} height={28} /></Link>
-      <h1>상점 등록</h1>
-    </header>
+    <SellerHeader variant="back" title="상점 등록" replace />
     <main className={styles.main}>
-      {error ? <div role="alert"><p>{error}</p><button type="button" onClick={() => { setError(''); setStore(undefined); setReload(value => value + 1); }}>다시 불러오기</button></div> : store === undefined ? <p role="status">상점 정보를 불러오는 중</p>
+      {error ? <SellerMessage onRetry={() => { setError(''); setStore(undefined); setReload(value => value + 1); }}>{error}</SellerMessage>
+        : store === undefined ? <SellerMessage>상점 정보를 불러오는 중입니다.</SellerMessage>
         : <StoreForm initialStore={store} service={service} />}
     </main>
   </div>;
@@ -109,7 +108,7 @@ function StoreForm({ initialStore, service }: { initialStore: SalesStore | null;
     </section>
     {deleting && <StoreDeleteDialog onDismiss={() => setDeleting(false)} onConfirm={async () => {
       await service.deleteStore();
-      router.push(sellerRoutes.home);
+      router.replace(sellerRoutes.home);
     }} />}
   </>;
 }
