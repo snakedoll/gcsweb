@@ -4,8 +4,10 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
-const DURATION_MS = 2000;
+const DURATION_MS = 2500;
 const LEAVE_MS = 350;
+/** 퇴장이 끝나면 transitionend로 지운다. 이벤트가 오지 않을 때(백그라운드 탭 등)만 이 시간에 지운다. */
+const REMOVE_FALLBACK_MS = DURATION_MS + 150;
 
 interface TimedToastProps {
   message: string;
@@ -20,7 +22,14 @@ export default function TimedToast({ message, onDone }: TimedToastProps) {
   const [phase, setPhase] = useState<'enter' | 'shown' | 'leave'>('enter');
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
+  const doneRef = useRef(false);
   const maskId = useId();
+
+  const finish = useCallback(() => {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    onDoneRef.current();
+  }, []);
 
   useEffect(() => {
     // 첫 프레임에 'enter' 모양이 그려진 뒤 바꿔야 내려오는 움직임이 보인다.
@@ -28,13 +37,13 @@ export default function TimedToast({ message, onDone }: TimedToastProps) {
       frame = requestAnimationFrame(() => setPhase('shown'));
     });
     const leaveTimer = setTimeout(() => setPhase('leave'), DURATION_MS - LEAVE_MS);
-    const doneTimer = setTimeout(() => onDoneRef.current(), DURATION_MS);
+    const doneTimer = setTimeout(finish, REMOVE_FALLBACK_MS);
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(leaveTimer);
       clearTimeout(doneTimer);
     };
-  }, []);
+  }, [finish]);
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-[34px]" role="status">
@@ -46,6 +55,10 @@ export default function TimedToast({ message, onDone }: TimedToastProps) {
             ? 'translate-y-0 opacity-100 ease-[cubic-bezier(0.22,1,0.36,1)]'
             : '-translate-y-[calc(100%+34px)] opacity-0 ease-[cubic-bezier(0.55,0,1,0.45)]'
         )}
+        // 동작 줄이기 설정에서도 opacity는 바뀌므로 opacity 끝을 기준으로 지운다.
+        onTransitionEnd={(e) => {
+          if (phase === 'leave' && e.target === e.currentTarget && e.propertyName === 'opacity') finish();
+        }}
       >
         {/* i 모양을 뚫어 바탕색이 비쳐 보이게 한다. */}
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className="shrink-0" aria-hidden>

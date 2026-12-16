@@ -224,15 +224,20 @@ describe('POS 기본 화면', () => {
   it('QR shop의 최초 도움말·Mock 토글과 직원 관리 진입을 제공한다', async () => {
     await ready(setup().service, 'pos-help-controls');
     expect(screen.getByRole('note')).toHaveTextContent('토글을 누르면 QR샵을 오픈');
-    const toggle = screen.getByRole('switch', { name: 'QR shop' });
+    const toggle = screen.getByRole('switch', { name: 'QR샵 영업' });
     expect(toggle).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('button', { name: '영업종료 도움말' })).toHaveTextContent('영업종료');
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-checked', 'true');
-    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '영업중 도움말' })).toHaveTextContent('영업중');
+    expect(await screen.findByRole('note')).toHaveTextContent('현재 QR샵이 열려있는 상태에요');
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-checked', 'false');
-    fireEvent.click(screen.getByRole('button', { name: 'QR shop 도움말' }));
-    expect(screen.getByRole('note')).toBeInTheDocument();
+    expect(await screen.findByRole('note')).toHaveTextContent('현재 QR샵이 닫혀있는 상태에요');
+    fireEvent.click(screen.getByRole('button', { name: '영업종료 도움말' }));
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '영업종료 도움말' }));
+    expect(screen.getByRole('note')).toHaveTextContent('토글을 누르면 QR샵을 오픈');
     expect(screen.getByRole('button', { name: '직원 관리' })).toBeEnabled();
     expect(screen.getByRole('link', { name: '편집' })).toHaveAttribute('href', '/seller/pos/exposure');
     const menu = screen.getByRole('button', { name: '현장 포스' });
@@ -258,7 +263,9 @@ describe('POS 기본 화면', () => {
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
     await act(async () => secondView.rerender(<PosPage service={service} accountId="other-help-test" />));
     expect(screen.getByRole('note')).toBeVisible();
-    act(() => vi.advanceTimersByTime(4000));
+    act(() => vi.advanceTimersByTime(2500));
+    expect(screen.getByRole('note')).toBeInTheDocument(); // 퇴장 애니메이션 중
+    act(() => vi.advanceTimersByTime(150));
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 
