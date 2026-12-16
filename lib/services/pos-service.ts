@@ -75,15 +75,6 @@ export class PosStockChangedError extends Error {
   }
 }
 
-export function applyPosDiscount(lines: PosCartLine[], selected: ReadonlySet<string>, amount: number): PosCartLine[] {
-  const eligible = lines.filter(line => selected.has(posLineKey(line)) && !posLineDiscount(line));
-  if (!Number.isSafeInteger(amount) || amount <= 0 || !eligible.length || eligible.some(line => amount > posLineSubtotal(line))) {
-    throw new Error('할인 금액을 확인해주세요.');
-  }
-  const eligibleKeys = new Set(eligible.map(posLineKey));
-  return lines.map(line => eligibleKeys.has(posLineKey(line)) ? { ...line, discountAmount: amount } : line);
-}
-
 export function getPosStock(product: SalesProduct, optionId?: string): number {
   if (!product.isVisible) return 0;
   if (!product.options.length) return optionId ? 0 : product.stock;

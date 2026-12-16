@@ -60,6 +60,8 @@ describe('로그인과 판매관리 복귀', () => {
   it('계정 잠금은 재시도를 막는다', async () => {
     vi.mocked(fetch).mockResolvedValue({ ok: false, json: async () => ({ code: 'ACCOUNT_LOCKED', meta: { lockedUntil: new Date(Date.now() + 300000).toISOString() } }) } as Response);
     render(<LoginPage />);
+    fireEvent.change(screen.getByLabelText('아이디(이메일)'), { target: { value: 'test@example.com' } });
+    fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'password123!' } });
     fireEvent.click(screen.getByRole('button', { name: '이메일로 로그인' }));
     expect(await screen.findAllByText('5분 뒤 다시 시도해주세요.')).toHaveLength(2);
     expect(screen.getByRole('button', { name: '이메일로 로그인' })).toBeDisabled();
@@ -104,5 +106,17 @@ describe('로그인과 판매관리 복귀', () => {
     fireEvent.click(screen.getByRole('button', { name: '카카오 로그인' }));
     expect(await screen.findByText('카카오 로그인을 시작할 수 없습니다. 잠시 후 다시 시도해 주세요.')).toBeInTheDocument();
     expect(signIn).toHaveBeenCalledWith('kakao', { callbackUrl: '/seller/home?state=empty', redirect: false });
+  });
+
+  it('비밀번호를 표시하고 다시 가리며 비어 있는 폼은 제출하지 않는다', () => {
+    render(<LoginPage />);
+    expect(screen.getByRole('button', { name: '이메일로 로그인' })).toBeDisabled();
+    const field = screen.getByLabelText('비밀번호');
+    fireEvent.change(field, { target: { value: 'review123' } });
+    fireEvent.click(screen.getByRole('button', { name: '비밀번호 표시' }));
+    expect(field).toHaveAttribute('type', 'text');
+    fireEvent.click(screen.getByRole('button', { name: '비밀번호 숨기기' }));
+    expect(field).toHaveAttribute('type', 'password');
+    expect(field).toHaveValue('review123');
   });
 });

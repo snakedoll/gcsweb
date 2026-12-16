@@ -120,7 +120,7 @@ export default function QrshopCartPanel(props: Props) {
       <div className={`shrink-0 bg-white px-4 ${lines.length === 0 ? 'pt-[13px]' : ''}`} style={{ paddingBottom: 'max(34px, env(safe-area-inset-bottom))' }}>
       <div className="flex items-center justify-between typo-body-small-bold"><span className="text-neutral-12">결제 금액</span><span className="text-orange-6">{formatWon(total)}</span></div>
       <div className="mt-[10px] flex min-h-[19px] items-center gap-[5px] typo-body-xxsmall text-neutral-7">
-        <span className="relative flex h-[13px] w-[13px] shrink-0 rounded-[3px] focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-orange-5">
+        <span className="relative flex h-[13px] w-[13px] shrink-0 rounded-[3px] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-orange-5">
           <input id="qrshop-v2-agreement" type="checkbox" checked={agreed} disabled={lines.length === 0} onChange={(event) => props.onAgreementChange(event.target.checked)} className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 disabled:cursor-default" />
           <span aria-hidden className={`h-full w-full ${agreed && lines.length > 0 ? 'bg-orange-5' : 'bg-neutral-6'}`} style={{ mask: checkMask, WebkitMask: checkMask }} />
         </span>

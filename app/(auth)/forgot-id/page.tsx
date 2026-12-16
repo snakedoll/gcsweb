@@ -77,27 +77,28 @@ export default function ForgotIdPage() {
   };
 
   return (
-    <div className="w-full max-w-[375px]">
-      <NavBar variant="home" />
+    <div className="w-full max-w-[375px] md:max-w-[596px]">
+      <div className="md:hidden"><NavBar variant="home" /></div>
 
-      <div className="flex items-center justify-center pb-7 pt-7">
+      <div className="flex items-center justify-center pb-7 pt-7 md:hidden">
         <LogoSubtext />
       </div>
 
-      <div className="rounded-t-[12px] bg-white px-4 pb-7 pt-[38px]">
-        <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-[570px] flex-col justify-between">
+      <div data-auth-card className="rounded-t-[12px] bg-white px-4 pb-7 pt-[38px]">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-[570px] flex-col justify-between md:min-h-0 md:gap-[52px]">
           <div className="space-y-9">
             <Subtitle title="아이디 찾기" className="w-full" />
 
             {isSuccessState ? (
               <TextField
                 id="found-email"
+                placeholder=""
                 label="아이디 (이메일)"
                 state="filled"
                 inputProps={{ value: foundEmail, readOnly: true }}
               />
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-4 md:space-y-5">
                 <TextField
                   id="name"
                   label="이름"
@@ -135,7 +136,7 @@ export default function ForgotIdPage() {
 
           <div className="flex flex-col items-center gap-2">
             {isFailureState ? (
-              <p className="w-full text-center typo-body-xsmall text-orange-5">해당하는 아이디를 찾을 수 없습니다.</p>
+              <p className="w-full text-center typo-body-xsmall text-orange-5 md:mb-1">해당하는 아이디를 찾을 수 없습니다.</p>
             ) : null}
 
             <div className="flex w-full flex-col items-center gap-3">

@@ -129,50 +129,53 @@ describe('POS 기본 화면', () => {
     expect(screen.queryByRole('button', { name: '할인' })).not.toBeInTheDocument();
   });
 
-  it('선택 상품의 할인 한도를 확인하고 할인 금액을 주문 합계와 영수증에 반영한다', async () => {
+  it('빈 장바구니에서도 상품별로 할인 단가를 설정하고 수량마다 적용한다', async () => {
     const service = await ready();
-    const discount = screen.getByRole('button', { name: '할인' });
-    expect(discount).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: '할인' }));
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
     fireEvent.click(postcard());
     fireEvent.click(screen.getByRole('button', { name: '일반 재고 상품, 재고 11개' }));
-    fireEvent.click(discount);
-    fireEvent.click(screen.getByRole('checkbox', { name: '부산 엽서 할인 선택' }));
+    expect(screen.getByText('선택한 상품 2개')).toBeInTheDocument();
     const input = screen.getByRole('textbox', { name: '할인 금액' });
-    const apply = screen.getByRole('button', { name: '적용' });
-    fireEvent.click(screen.getByRole('checkbox', { name: '일반 재고 상품 할인 선택' }));
-    fireEvent.change(input, { target: { value: '3,001' } });
-    expect(input).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByRole('alert')).toHaveTextContent('각 상품 줄의 금액을 초과');
-    expect(apply).toBeDisabled();
-    fireEvent.change(input, { target: { value: '1,000' } });
+    const apply = screen.getByRole('button', { name: '완료' });
+    for (const value of ['99', '3,001', '-1', '1e3']) {
+      fireEvent.change(input, { target: { value } });
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(apply).toBeDisabled();
+    }
+    fireEvent.click(screen.getByRole('button', { name: '1,000원' }));
     fireEvent.click(apply);
-    expect(screen.queryByRole('form', { name: '할인 적용' })).not.toBeInTheDocument();
-    expect(amount()).toHaveTextContent('4,000원');
-    expect(screen.getByText('기존 금액 : 6,000원 / 할인 금액 : 2,000원')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '할인' })).toBeDisabled();
+    fireEvent.click(postcard());
+    fireEvent.click(screen.getByRole('button', { name: '수량 늘리기' }));
+    fireEvent.click(screen.getByRole('button', { name: '일반 재고 상품, 재고 11개' }));
+    expect(amount()).toHaveTextContent('6,000원');
     fireEvent.click(screen.getByRole('button', { name: '카드' }));
     fireEvent.click(screen.getByRole('button', { name: '결제완료' }));
-    expect(await screen.findByRole('dialog', { name: '결제완료' })).toHaveTextContent('4,000원');
-    expect(await service.getReceipts()).toMatchObject([{ totalAmount: 4000, lines: [{ discountAmount: 1000 }, { discountAmount: 1000 }] }]);
+    expect(await screen.findByRole('status')).toHaveTextContent('주문이 완료되었습니다');
+    expect(await service.getReceipts()).toMatchObject([{ totalAmount: 6000, lines: [{ discountAmount: 2000 }, { discountAmount: 1000 }] }]);
+    expect(screen.getAllByText('1,000원 할인')).toHaveLength(2);
   });
 
-  it('상품을 다시 누르거나 수량을 바꾸면 해당 줄 할인만 지운다', async () => {
+  it('퍼센트 할인을 복원하고 초기화하면 이미 담은 상품 가격도 갱신한다', async () => {
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: '할인' }));
+    fireEvent.click(postcard());
+    fireEvent.click(screen.getByRole('button', { name: '%' }));
+    fireEvent.change(screen.getByLabelText('할인율'), { target: { value: '101' } });
+    expect(screen.getByRole('button', { name: '완료' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: '5%' }));
+    fireEvent.click(screen.getByRole('button', { name: '완료' }));
+    cleanup();
     await ready();
     fireEvent.click(postcard());
-    const regular = screen.getByRole('button', { name: '일반 재고 상품, 재고 11개' });
-    fireEvent.click(regular);
+    expect(amount()).toHaveTextContent('2,850원');
     fireEvent.click(screen.getByRole('button', { name: '할인' }));
-    for (const choice of screen.getAllByRole('checkbox')) fireEvent.click(choice);
-    fireEvent.change(screen.getByRole('textbox', { name: '할인 금액' }), { target: { value: '1000' } });
-    fireEvent.click(screen.getByRole('button', { name: '적용' }));
+    fireEvent.click(screen.getByRole('button', { name: '부산 엽서 할인 초기화' }));
+    expect(amount()).toHaveTextContent('3,000원');
     fireEvent.click(postcard());
-    expect(amount()).toHaveTextContent('8,000원');
-    fireEvent.click(screen.getByRole('button', { name: '할인' }));
-    expect(screen.getByRole('checkbox', { name: '일반 재고 상품 할인 선택' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: '취소' }));
-    const regularQty = within(selected()).getByRole('group', { name: /일반 재고 상품 수량/ });
-    fireEvent.click(within(regularQty).getByRole('button', { name: '수량 늘리기' }));
-    expect(amount()).toHaveTextContent('12,000원');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(amount()).toHaveTextContent('3,000원');
   });
 
   it('결제 중 품절된 상품과 옵션만 안내하고 남은 상품의 구매를 다시 요청할 수 있다', async () => {
@@ -194,7 +197,7 @@ describe('POS 기본 화면', () => {
     expect(await service.getReceipts()).toEqual([]);
     await waitFor(() => expect(screen.getByRole('button', { name: '결제완료' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: '결제완료' }));
-    expect(await screen.findByRole('dialog', { name: '결제완료' })).toHaveTextContent('3,000원');
+    expect(await screen.findByRole('status')).toHaveTextContent('주문이 완료되었습니다');
   });
 
   it.each(['카드', '현금', '계좌이체'])('%s 선택 후 결제완료·재고 갱신·장바구니 초기화를 처리한다', async label => {
@@ -206,12 +209,9 @@ describe('POS 기본 화면', () => {
     fireEvent.click(screen.getByRole('button', { name: label }));
     expect(screen.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(complete);
-    const receipt = await screen.findByRole('dialog', { name: '결제완료' });
-    expect(receipt).toHaveTextContent('주문번호 001');
-    expect(receipt).toHaveTextContent(`${label} · 3,000원`);
-    const confirm = within(receipt).getByRole('button', { name: '확인' });
-    await waitFor(() => expect(confirm).toBeEnabled());
-    fireEvent.click(confirm);
+    expect(await screen.findByRole('status')).toHaveTextContent('주문이 완료되었습니다. 주문 번호 [001]');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await screen.findByRole('button', { name: '부산 엽서, 재고 1개' });
     expect(amount()).toHaveTextContent('0원');
     expect(complete).toBeDisabled();
     expect(screen.getByRole('button', { name: '부산 엽서, 재고 1개' })).toBeInTheDocument();
@@ -236,7 +236,7 @@ describe('POS 기본 화면', () => {
     expect(amount()).toHaveTextContent('3,000원');
     expect(screen.getByRole('button', { name: '현금' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: '결제완료' }));
-    expect(await screen.findByRole('dialog', { name: '결제완료' })).toBeInTheDocument();
+    expect(await screen.findByText(/주문이 완료되었습니다/)).toBeInTheDocument();
     expect(completeSale).toHaveBeenCalledTimes(2);
   });
 
