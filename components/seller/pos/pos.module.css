@@ -11,8 +11,11 @@
 .qrLabel { width: 64px; text-align: right; font-weight: 700; }
 .qrControl { display: flex; align-items: center; }
 .help { position: absolute; z-index: 20; top: 58px; right: 24px; width: 474px; height: 58px; }
-.help > img { position: absolute; top: 0; left: 0; }
+.helpMotion { display: flow-root; position: relative; width: 100%; height: 100%; opacity: 0; transform: translateY(-16px); transition: transform 350ms cubic-bezier(0.55, 0, 1, 0.45), opacity 350ms cubic-bezier(0.55, 0, 1, 0.45); }
+.helpMotion[data-phase="shown"] { opacity: 1; transform: none; transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+.helpMotion > img { position: absolute; top: 0; left: 0; }
 .help p { position: relative; margin-top: 27px; text-align: center; color: white; font-size: 15px; font-weight: 700; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .helpMotion { transform: none; } }
 .body { --cart-width: 360px; --cart-gap: 24px; display: flex; align-items: flex-start; gap: var(--cart-gap); padding: var(--body-padding); min-height: calc(100dvh - 72px); }
 .products { --product-card-width: 158px; --product-grid-gap: 12px; flex: 1; min-width: 0; }
 .categoryRow { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px; }
