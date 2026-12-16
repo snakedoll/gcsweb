@@ -61,9 +61,15 @@ describe('판매관리 랜딩 v2', () => {
     expect(screen.getByText('36개')).toBeInTheDocument();
     expect(screen.getByText('128,000원')).toBeInTheDocument();
     expect(screen.getByText('128건')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /현장 운영/ })).toHaveAttribute('href', '/seller/pos');
+    const pos = screen.getByRole('link', { name: /현장 운영/ });
+    expect(pos).toHaveAttribute('href', '/seller/pos');
+    expect(pos).toHaveAttribute('target', '_blank');
+    expect(pos).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(pos).toHaveAccessibleName(/새 탭에서 열림/);
     expect(within(screen.getByRole('list', { name: '최근 등록 상품' })).getAllByRole('listitem')).toHaveLength(6);
-    expect(screen.getByRole('link', { name: /주문 관리/ })).toHaveAttribute('href', '/seller/orders');
+    const orders = screen.getByRole('link', { name: /주문 관리/ });
+    expect(orders).toHaveAttribute('href', '/seller/orders');
+    expect(orders).not.toHaveAttribute('target');
     fireEvent.click(screen.getByRole('button', { name: /데이터 관리/ }));
     expect(screen.getByRole('status')).toHaveTextContent('상품 분석 연동은 준비 중이에요.');
   });

@@ -17,8 +17,9 @@ import { truncate } from './truncate';
 
 const assetRoot = '/assets/seller';
 const format = (value: number) => value.toLocaleString('ko-KR');
-const shortcuts: { title: string; description: string; href?: string; preparing?: string }[] = [
-  { title: '현장 운영', description: 'POS/QR샵 관리', href: sellerRoutes.pos },
+// 현장 운영은 판매 관리 화면을 그대로 두고 옆 새 탭에서 쓴다(#118).
+const shortcuts: { title: string; description: string; href?: string; preparing?: string; newTab?: boolean }[] = [
+  { title: '현장 운영', description: 'POS/QR샵 관리', href: sellerRoutes.pos, newTab: true },
   { title: '데이터 관리', description: '매출/판매 리포트 보기', preparing: PREPARING_MESSAGES.analytics },
   { title: '주문 관리', description: '전체 주문내역 조회하기', href: sellerRoutes.orders },
 ];
@@ -190,9 +191,10 @@ export default function SellerHome({ service: providedService }: { service?: Sel
     </section>}
 
     <nav className={styles.shortcuts} aria-label="판매 관리 바로가기">
-      {shortcuts.map(({ title, description, href, preparing }) => href && summary.store && summary.productCount > 0
-        ? <Link key={title} href={href}>
+      {shortcuts.map(({ title, description, href, preparing, newTab }) => href && summary.store && summary.productCount > 0
+        ? <Link key={title} href={href} {...(newTab && { target: '_blank', rel: 'noopener noreferrer' })}>
           <span>{title}<Image src={`${assetRoot}/right.svg`} alt="" width={24} height={24} /></span><p>{description}</p>
+          {newTab && <span className="sr-only">(새 탭에서 열림)</span>}
         </Link>
         : <button key={title} type="button" onClick={() => showShortcutRequirement(preparing)}>
           <span>{title}<Image src={`${assetRoot}/right.svg`} alt="" width={24} height={24} /></span><p>{description}</p>
