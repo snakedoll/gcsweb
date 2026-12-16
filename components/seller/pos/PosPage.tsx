@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import Button from '@/components/ui/button/Button';
 import ProductCard, { formatProductStock } from '@/components/ui/common/ProductCard';
-import { applyPosDiscount, createPosLine, getPosStock, posLineDiscount, posLineKey, posLineSubtotal, PosStockChangedError, type PosCartLine, type PosPaymentMethod, type PosReceipt, type PosService } from '@/lib/services/pos-service';
+import { createPosLine, getPosStock, posLineDiscount, posLineKey, posLineSubtotal, PosStockChangedError, type PosCartLine, type PosPaymentMethod, type PosService } from '@/lib/services/pos-service';
 import { formatWon } from '@/lib/utils';
 import type { SalesProduct } from '@/types/seller';
 import { withOperationalStore } from '@/lib/services/seller-api-client';
@@ -16,7 +16,7 @@ import { sellerRoutes } from '@/lib/routes';
 import { usePosSession, usePosService } from './PosProvider';
 import PosDiscountForm from './PosDiscountForm';
 import PosHeader from './PosHeader';
-import { LandingDialog } from '../VisitorQrDialog';
+import { discountedLine, loadDiscounts, saveDiscounts, type ProductDiscounts } from './product-discounts';
 import { replaceSellerQuery, useSellerQuery } from '../hooks/useSellerQuery';
 import styles from './pos.module.css';
 
@@ -34,37 +34,43 @@ export default function PosPage({ service: providedService, accountId }: { servi
   const [products, setProducts] = useState<SalesProduct[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const requestedCategory = useSellerQuery().get('category');
-  const [cart, setCart] = useState<PosCartLine[]>([]);
+  const [lines, setLines] = useState<PosCartLine[]>([]);
   const [optionProduct, setOptionProduct] = useState<SalesProduct | null>(null);
   const optionTrigger = useRef<HTMLButtonElement | null>(null);
   const optionClose = useRef<HTMLButtonElement>(null);
   const [method, setMethod] = useState<PosPaymentMethod | null>(null);
   const [discountSelection, setDiscountSelection] = useState<Set<string> | null>(null);
   const discountTrigger = useRef<HTMLButtonElement>(null);
-  const firstDiscountChoice = useRef<HTMLInputElement>(null);
+  const [rules, setRules] = useState<ProductDiscounts>(new Map());
+  const cart = lines.map(line => discountedLine(line, rules.get(line.productId)));
   const editingDiscount = discountSelection !== null;
   const [pending, setPending] = useState(false);
   const completing = useRef(false);
-  const [receipt, setReceipt] = useState<PosReceipt | null>(null);
   const [notice, setNotice] = useState<{ text: string } | null>(null);
   const subtotal = cart.reduce((sum, line) => sum + posLineSubtotal(line), 0);
   const discount = cart.reduce((sum, line) => sum + posLineDiscount(line), 0);
-  const discountable = cart.filter(line => !posLineDiscount(line) && posLineSubtotal(line) > 0);
-  const selectedLines = discountable.filter(line => discountSelection?.has(posLineKey(line)));
-  const discountLimit = selectedLines.length ? Math.min(...selectedLines.map(posLineSubtotal)) : null;
+  const selectedProducts = products?.filter(product => discountSelection?.has(product.id)) ?? [];
   const total = subtotal - discount;
 
   useEffect(() => {
     let active = true;
-    service.getCatalog().then(data => { if (active) setProducts(data); })
-      .catch(() => { if (active) setLoadError(true); });
+    service.getCatalog().then(data => {
+      if (!active) return;
+      setProducts(data);
+      setRules(loadDiscounts(data));
+    }).catch(() => { if (active) setLoadError(true); });
     return () => { active = false; };
   }, [service]);
 
   useToastTimeout(notice, setNotice);
 
   useEffect(() => {
-    if (editingDiscount) firstDiscountChoice.current?.focus();
+    if (!editingDiscount) return;
+    function cancel(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.defaultPrevented) finishDiscount();
+    }
+    window.addEventListener('keydown', cancel);
+    return () => window.removeEventListener('keydown', cancel);
   }, [editingDiscount]);
 
   useEffect(() => {
@@ -99,20 +105,17 @@ export default function PosPage({ service: providedService, accountId }: { servi
         }
       }
     }
-    setCart(next);
-    if (!next.length) setDiscountSelection(null);
-    else if (discountSelection) setDiscountSelection(new Set(next.map(posLineKey).filter(key => discountSelection.has(key))));
+    setLines(next);
     setNotice(null);
     return true;
   }
 
-  function addLines(lines: PosCartLine[]) {
-    const next = cart.map(line => ({ ...line }));
-    for (const line of lines) {
+  function addLines(additions: PosCartLine[]) {
+    const next = lines.map(line => ({ ...line }));
+    for (const line of additions) {
       const existing = next.find(item => posLineKey(item) === posLineKey(line));
       if (existing) {
         existing.quantity += 1;
-        delete existing.discountAmount;
       }
       else next.push(line);
     }
@@ -120,9 +123,9 @@ export default function PosPage({ service: providedService, accountId }: { servi
   }
 
   function changeQuantity(line: PosCartLine, delta: number) {
-    updateCart(cart.map(item => {
+    updateCart(lines.map(item => {
       if (posLineKey(item) !== posLineKey(line)) return item;
-      return { ...item, quantity: item.quantity + delta, discountAmount: undefined };
+      return { ...item, quantity: item.quantity + delta };
     }).filter(item => item.quantity > 0));
   }
 
@@ -131,7 +134,12 @@ export default function PosPage({ service: providedService, accountId }: { servi
     requestAnimationFrame(() => discountTrigger.current?.focus());
   }
 
-  function toggleDiscountLine(key: string, checked: boolean) {
+  function updateDiscounts(next: ProductDiscounts) {
+    saveDiscounts(products?.[0]?.storeId, next);
+    setRules(next);
+  }
+
+  function toggleProduct(key: string, checked: boolean) {
     setDiscountSelection(current => {
       if (!current) return current;
       const next = new Set(current);
@@ -149,8 +157,8 @@ export default function PosPage({ service: providedService, accountId }: { servi
     setNotice(null);
     try {
       const result = await service.completeSale(cart, method);
-      setReceipt(result);
-      setCart([]);
+      setNotice({ text: `주문이 완료되었습니다. 주문 번호 [${result.orderCode}]` });
+      setLines([]);
       setMethod(null);
       // The receipt is already committed even if refreshing the catalog fails.
       try { setProducts(await service.getCatalog()); }
@@ -161,7 +169,7 @@ export default function PosPage({ service: providedService, accountId }: { servi
         const names = error.items.length ? error.items.map(item => `${item.name}${item.optionName ? `(${item.optionName})` : ''}`)
           : cart.filter(line => unavailable.has(posLineKey(line)))
             .map(line => `${line.productName}${line.option ? `(${line.option})` : ''}`);
-        setCart(current => current.filter(line => !unavailable.has(posLineKey(line))));
+        setLines(current => current.filter(line => !unavailable.has(posLineKey(line))));
         const summary = names.length === 1 ? `[${names[0]}]` : names.join(' / ');
         setNotice({ text: `${summary}가 품절되었습니다. 해당 상품은 자동으로 제외됩니다.` });
       } else {
@@ -187,39 +195,68 @@ export default function PosPage({ service: providedService, accountId }: { servi
             <button type="button" aria-pressed={category === null} onClick={() => replaceSellerQuery({ category: null })}>전체</button>
             {categories.map(name => <button key={name} type="button" aria-pressed={category === name} onClick={() => replaceSellerQuery({ category: name })}>{name}</button>)}
           </div>
-          <Link href={withOperationalStore(sellerRoutes.exposure, storeSlug)} className={styles.edit}>편집</Link>
+          <div className={styles.tools}>
+            {process.env.NEXT_PUBLIC_POS_DISCOUNT === 'true' &&
+              <button ref={discountTrigger} type="button" className={styles.edit} disabled={pending || !products?.length}
+                aria-pressed={editingDiscount} onClick={() => {
+                  setOptionProduct(null);
+                  setDiscountSelection(editingDiscount ? null : new Set());
+                }}>할인</button>}
+            <Link href={withOperationalStore(sellerRoutes.exposure, storeSlug)} className={styles.edit}>편집</Link>
+          </div>
         </div>
 
         {loadError ? <SellerMessage onRetry={async () => {
           setLoadError(false);
-          try { setProducts(await service.getCatalog()); } catch { setLoadError(true); }
+          try { const data = await service.getCatalog(); setProducts(data); setRules(loadDiscounts(data)); } catch { setLoadError(true); }
         }}>상품 정보를 불러오지 못했어요.</SellerMessage>
           : !products ? <SellerMessage>상품을 불러오는 중입니다.</SellerMessage>
           : !products.length ? <SellerMessage>노출 중인 상품이 없습니다.{session?.role !== 'STAFF' && <Link href={sellerRoutes.products}>상품 관리로 이동</Link>}</SellerMessage>
-            : <ul className={styles.grid} aria-label="POS 상품 목록">
+            : <ul className={styles.grid} data-panel={!!selectedProducts.length} aria-label="POS 상품 목록">
               {products.filter(product => category === null || product.category === category).map(product => {
                 const optionStock = product.options.reduce((sum, option) => sum + Math.max(0, option.stock), 0);
                 const stock = Math.max(0, product.options.length ? Math.min(product.stock, optionStock) : product.stock);
                 const soldOut = stock === 0;
                 const count = cart.filter(line => line.productId === product.id).reduce((sum, line) => sum + line.quantity, 0);
-                return <li key={product.id}>
+                const rule = rules.get(product.id);
+                const checked = discountSelection?.has(product.id);
+                const selectable = editingDiscount && !soldOut && !rule;
+                return <li key={product.id} data-selectable={selectable}>
                   <ProductCard variant="pos" name={product.name} category={product.category}
-                    stock={{ quantity: stock }} soldOut={soldOut} selectedCount={count}
+                    stock={{ quantity: stock }} soldOut={soldOut} selectedCount={editingDiscount ? 0 : count}
+                    description={rule && <span className={styles.badge}>{rule.value.toLocaleString('ko-KR')}{rule.unit} 할인</span>}
                     buttonProps={{
-                      disabled: soldOut || pending,
-                      'aria-haspopup': product.options.length ? 'dialog' : undefined,
-                      'aria-expanded': product.options.length ? optionProduct?.id === product.id : undefined,
+                      disabled: soldOut || pending || (editingDiscount && !!rule),
+                      'aria-pressed': selectable ? checked : undefined,
+                      'aria-haspopup': !editingDiscount && product.options.length ? 'dialog' : undefined,
+                      'aria-expanded': !editingDiscount && product.options.length ? optionProduct?.id === product.id : undefined,
                       'aria-label': `${product.name}, ${formatProductStock(stock)}${soldOut ? ', 품절' : ''}`,
                       onClick: event => {
-                        if (product.options.length) {
+                        if (editingDiscount) {
+                          toggleProduct(product.id, !checked);
+                        } else if (product.options.length) {
                           optionTrigger.current = event.currentTarget;
                           setOptionProduct(product);
                         } else addLines([createPosLine(product)]);
                       },
                     }} />
+                  {editingDiscount && rule && <button type="button" className={styles.reset}
+                    aria-label={product.name + ' 할인 초기화'} onClick={() => {
+                      const next = new Map(rules);
+                      next.delete(product.id);
+                      updateDiscounts(next);
+                    }}>↻</button>}
                 </li>;
               })}
             </ul>}
+        {selectedProducts.length > 0 && <PosDiscountForm count={selectedProducts.length}
+          limit={Math.min(...selectedProducts.map(product => product.price))}
+          onCancel={finishDiscount} onApply={rule => {
+            const next = new Map(rules);
+            for (const product of selectedProducts) next.set(product.id, rule);
+            updateDiscounts(next);
+            finishDiscount();
+          }} />}
         {optionProduct && <>
           <div className={styles.optionBackdrop} role="presentation" onClick={closeOptions} />
           <section className={styles.optionPanel} role="dialog" aria-labelledby="pos-option-title">
@@ -257,15 +294,9 @@ export default function PosPage({ service: providedService, accountId }: { servi
 
       <aside className={styles.cart} data-option-open={!!optionProduct} aria-label="POS 장바구니" aria-busy={pending}>
         {cart.length ? <ul className={styles.cartList} aria-label="선택 상품">
-          {cart.map(line => <li key={posLineKey(line)} data-discount-editing={editingDiscount}>
-            {discountSelection && <input ref={line === discountable[0] ? firstDiscountChoice : undefined}
-              className={styles.discountCheckbox} type="checkbox"
-              aria-label={`${line.productName}${line.option ? ` ${line.option}` : ''} 할인 선택`}
-              disabled={!discountable.includes(line)}
-              checked={discountSelection.has(posLineKey(line))}
-              onChange={event => toggleDiscountLine(posLineKey(line), event.target.checked)} />}
+          {cart.map(line => <li key={posLineKey(line)}>
             <div className={styles.lineName}><h2>{line.productName}</h2>
-              <button type="button" aria-label={`${line.productName} ${line.option ?? ''} 제거`} disabled={pending} onClick={() => updateCart(cart.filter(item => posLineKey(item) !== posLineKey(line)))}>
+              <button type="button" aria-label={`${line.productName} ${line.option ?? ''} 제거`} disabled={pending} onClick={() => updateCart(lines.filter(item => posLineKey(item) !== posLineKey(line)))}>
                 <Image src={`${assets}/remove.svg`} alt="" width={20} height={20} />
               </button>
             </div>
@@ -283,34 +314,17 @@ export default function PosPage({ service: providedService, accountId }: { servi
         </ul> : <p className={styles.cartEmpty}>상품을 선택해주세요</p>}
         <div className={styles.payment}>
           <div className={styles.amount}><h2>결제 금액</h2><p data-empty={!cart.length} aria-label="결제 금액">{formatWon(total)}</p></div>
-          {discount > 0 && <p className={styles.discountTotal}>기존 금액 : {formatWon(subtotal)} / 할인 금액 : {formatWon(discount)}</p>}
-          {discountSelection ? <PosDiscountForm limit={discountLimit}
-            onCancel={finishDiscount} onApply={value => {
-              setCart(applyPosDiscount(cart, discountSelection, value));
-              finishDiscount();
-            }} /> : <>
-            <div className={styles.methods} role="group" aria-label="결제수단">
-              {methods.map(item => <Button type="button" key={item.id} size="s" color="white" disabled={pending}
-                aria-pressed={method === item.id} onClick={() => setMethod(item.id)}>{item.label}</Button>)}
-            </div>
-            <div className={styles.paymentActions}>
-              {process.env.NEXT_PUBLIC_POS_DISCOUNT === 'true' && <Button ref={discountTrigger} type="button" color="beige" disabled={!discountable.length || pending} onClick={() => {
-                setOptionProduct(null);
-                setDiscountSelection(new Set());
-              }}>할인</Button>}
-              <Button type="button" color="orange" status={!cart.length || !method || pending || loadError ? 'disabled' : 'default'}
-                onClick={completeSale}>{pending ? '처리 중' : '결제완료'}</Button>
-            </div>
-          </>}
+          <div className={styles.methods} role="group" aria-label="결제수단">
+            {methods.map(item => <Button type="button" key={item.id} size="s" color="white" disabled={pending}
+              aria-pressed={method === item.id} onClick={() => setMethod(item.id)}>{item.label}</Button>)}
+          </div>
+          <div className={styles.paymentActions}>
+            <Button type="button" color="orange" status={!cart.length || !method || pending || editingDiscount || loadError ? 'disabled' : 'default'}
+              onClick={completeSale}>{pending ? '처리 중' : '결제완료'}</Button>
+          </div>
         </div>
       </aside>
     </main>
     {notice && <SellerToast>{notice.text}</SellerToast>}
-    {receipt && <LandingDialog label="결제완료" onDismiss={() => { if (!pending) setReceipt(null); }} className={styles.receipt}>
-      <h2>결제가 완료되었습니다</h2><p>주문번호 {receipt.orderCode}</p>
-      <p>{methods.find(item => item.id === receipt.paymentMethod)?.label} · {formatWon(receipt.totalAmount)}</p>
-      <ul>{receipt.lines.map(line => <li key={posLineKey(line)}>{line.productName}{line.option ? ` (${line.option})` : ''} / {line.quantity}개</li>)}</ul>
-      <Button type="button" color="orange" disabled={pending} onClick={() => setReceipt(null)}>확인</Button>
-    </LandingDialog>}
   </div>;
 }

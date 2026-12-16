@@ -15,6 +15,7 @@ import { formatWon } from '@/lib/utils';
 import PosHeader from './PosHeader';
 import { usePosSession } from './PosProvider';
 import pageStyles from './pos.module.css';
+import { loadDiscounts, saveDiscounts } from './product-discounts';
 import styles from './exposure.module.css';
 import { sellerRoutes } from '@/lib/routes';
 import { replaceSellerQuery, useSellerQuery } from '../hooks/useSellerQuery';
@@ -147,6 +148,11 @@ export default function PosExposurePage({ mode }: { mode: 'edit' | 'add' }) {
     setPending(true); setError('');
     try {
       await service.saveExposure(draft);
+      if (products?.length && process.env.NEXT_PUBLIC_POS_DISCOUNT === 'true') {
+        const rules = loadDiscounts(products);
+        for (const id of rules.keys()) if (!assigned.has(id)) rules.delete(id);
+        saveDiscounts(products[0].storeId, rules);
+      }
       setDraft(null);
       router.replace(withOperationalStore(sellerRoutes.pos, storeSlug));
     } catch (reason) {
