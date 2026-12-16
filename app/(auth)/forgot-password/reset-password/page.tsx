@@ -1,10 +1,12 @@
 'use client';
 
+import PasswordField from '@/components/auth/PasswordField';
+
 import Link from 'next/link';
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { NavBar } from '@/components/layout';
-import { Button, LoginSupportLinks, LogoSubtext, Subtitle, TextField } from '@/components/ui';
+import { Button, LoginSupportLinks, LogoSubtext, Subtitle } from '@/components/ui';
 
 const PASSWORD_HINT = '8자 이상 영문, 숫자 조합';
 
@@ -77,9 +79,9 @@ function ResetPasswordForm() {
 
   if (!token) {
     return (
-      <div className="w-full max-w-[375px]">
-        <NavBar variant="home" />
-        <div className="rounded-t-[12px] bg-neutral-1 px-4 pb-[38px] pt-[38px]">
+      <div className="w-full max-w-[375px] md:max-w-[596px]">
+        <div className="md:hidden"><NavBar variant="home" /></div>
+        <div data-auth-card className="rounded-t-[12px] bg-neutral-1 px-4 pb-[38px] pt-[38px]">
           <p className="text-center typo-body-small text-neutral-10">
             유효하지 않은 링크입니다. 비밀번호 찾기를 다시 시도해주세요.
           </p>
@@ -92,22 +94,21 @@ function ResetPasswordForm() {
   }
 
   return (
-    <div className="w-full max-w-[375px]">
-      <NavBar variant="home" />
+    <div className="w-full max-w-[375px] md:max-w-[596px]">
+      <div className="md:hidden"><NavBar variant="home" /></div>
 
-      <div className="flex flex-col items-center justify-center pb-7 pt-7">
+      <div className="flex flex-col items-center justify-center pb-7 pt-7 md:hidden">
         <LogoSubtext />
       </div>
 
-      <div className="rounded-t-[12px] bg-neutral-1 px-4 pb-[38px] pt-[38px]">
-        <div className="flex min-h-[533px] flex-col justify-between">
-          <div className="space-y-[25px]">
+      <div data-auth-card className="rounded-t-[12px] bg-neutral-1 px-4 pb-[38px] pt-[38px]">
+        <div className="flex min-h-[533px] flex-col justify-between md:min-h-0 md:gap-[52px]">
+          <div className="space-y-[25px] md:space-y-9">
             <Subtitle title="새 비밀번호 설정" className="w-full" onBack={() => router.push('/forgot-password')} />
 
-            <form id="reset-password-form" onSubmit={onSubmit} className="space-y-4">
-              <TextField
+            <form id="reset-password-form" onSubmit={onSubmit} className="space-y-4 md:space-y-5">
+              <PasswordField
                 id="new-password"
-                type="password"
                 label="새 비밀번호"
                 placeholder="새 비밀번호를 입력해주세요."
                 state={passwordFieldState}
@@ -122,9 +123,8 @@ function ResetPasswordForm() {
                 captionClassName={passwordInvalid ? 'text-danger' : undefined}
               />
 
-              <TextField
+              <PasswordField
                 id="confirm-password"
-                type="password"
                 label="비밀번호 확인"
                 placeholder="새 비밀번호를 입력해주세요."
                 state={confirmPasswordFieldState}
@@ -141,7 +141,7 @@ function ResetPasswordForm() {
             </form>
           </div>
 
-          <div className="flex flex-col items-center gap-2 pt-8">
+          <div className="flex flex-col items-center gap-2 pt-8 md:pt-0">
             <div className="flex w-full flex-col items-center gap-3">
               <Button
                 type="submit"

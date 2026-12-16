@@ -1,0 +1,23 @@
+.header { display: none; }
+.main { display: grid; place-items: center; min-height: 100dvh; }
+@media (min-width: 768px) {
+  .shell { background: #f1f1f1; }
+  .header { display: grid; place-items: center; height: 58px; box-shadow: 0 1px 2px #6351491a; }
+  .main { min-height: calc(100dvh - 58px); padding: 40px; }
+  .main [data-auth-card] {
+    width: 596px;
+    padding: 32px 33px 41px;
+    border-radius: 20px;
+    background: white;
+  }
+  .main [data-auth-card] :is(h1, h2) { font-size: 19px; line-height: 29px; }
+  .main [data-auth-card] label[for] { font-size: 13px; line-height: 20px; margin-bottom: 4px; font-weight: 400; }
+  .main [data-auth-card] input:not([type="checkbox"]):not([type="hidden"]) {
+    height: 50px;
+    font-size: 13px;
+  }
+  .main [data-auth-card] div:has(> input:not([type="checkbox"])) + p { margin-top: 8px; line-height: 20px; }
+  .main [data-auth-card] button[data-code] { width: 96px; height: 50px; }
+  .main [data-auth-card] [data-code-row] { align-items: start; }
+  .main [data-auth-card] [data-code-row] button[data-code] { margin-top: 28px; }
+}

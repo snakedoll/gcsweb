@@ -105,17 +105,27 @@ function parseBodyBlocks(body: string): BodyBlock[] {
 interface TermsDetailLayoutProps {
   title: string;
   text: string;
+  signup?: 'homepage' | 'privacy';
+  onRetry?: () => void;
 }
 
-export default function TermsDetailLayout({ title, text }: TermsDetailLayoutProps) {
+export default function TermsDetailLayout({ title, text, signup, onRetry }: TermsDetailLayoutProps) {
   const router = useRouter();
 
   return (
-    <div className="flex min-h-screen w-full justify-center bg-neutral-3">
-      <div className="flex h-screen w-full max-w-[375px] flex-col overflow-hidden bg-neutral-3">
-        <NavBar variant="title-back" title={title} />
+    <div className={signup ? 'min-h-dvh bg-neutral-3 md:flex md:flex-col md:bg-[#f1f1f1]' : 'flex min-h-screen w-full justify-center bg-neutral-3'}>
+      {signup && <header className="hidden h-[58px] items-center gap-10 px-6 shadow-sm md:flex">
+        <button type="button" aria-label="뒤로 가기" className="h-8 w-8" onClick={() => router.back()}>
+          <span className="inline-block h-2 w-2 rotate-45 border-b border-l" />
+        </button>
+        <h1 className="typo-body-small-bold">{title}</h1>
+      </header>}
+      <div className={`mx-auto flex h-dvh w-full max-w-[375px] flex-col overflow-hidden bg-neutral-3 ${signup
+        ? 'md:my-auto md:max-h-[calc(100dvh-98px)] md:max-w-[596px] md:rounded-[20px] md:bg-white md:px-[33px] md:pt-8 md:pb-[41px]' : ''}
+        ${signup === 'homepage' ? 'md:h-[638px]' : signup === 'privacy' ? 'md:h-[816px]' : ''}`}>
+        <div className={signup ? 'md:hidden' : undefined}><NavBar variant="title-back" title={title} /></div>
 
-        <div className="flex-1 min-h-0 rounded-t-[12px] bg-white px-4 pb-5 pt-5">
+        <div className={'flex-1 min-h-0 rounded-t-[12px] bg-white px-4 pb-5 pt-5 ' + (signup ? 'md:px-0 md:pt-0' : '')}>
           <div className="h-full min-h-0 overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-[4px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-[2px] [&::-webkit-scrollbar-thumb]:bg-[#d9d9d9]">
             <div className="break-keep text-neutral-9">
               {parseBodyBlocks(text).map((block, blockIndex, allBlocks) => {
@@ -194,11 +204,12 @@ export default function TermsDetailLayout({ title, text }: TermsDetailLayoutProp
                   </ol>
                 );
               })}
+              {onRetry && <button type="button" className="mt-4 underline" onClick={onRetry}>다시 시도</button>}
             </div>
           </div>
         </div>
 
-        <div className="bg-white px-4 pb-[50px] pt-[17px]">
+        <div className={'bg-white px-4 pb-[50px] pt-[17px] ' + (signup ? 'md:p-0' : '')}>
           <button
             type="button"
             onClick={() => router.back()}

@@ -207,20 +207,20 @@ export default function ForgotPasswordPage() {
     ((verificationState !== 'time' && verificationSent && remainingSec > 0) || !verificationSent);
 
   return (
-    <div className="w-full max-w-[375px]">
-      <NavBar variant="home" />
+    <div className="w-full max-w-[375px] md:max-w-[596px]">
+      <div className="md:hidden"><NavBar variant="home" /></div>
 
-      <div className="flex flex-col items-center justify-center pb-7 pt-7">
+      <div className="flex flex-col items-center justify-center pb-7 pt-7 md:hidden">
         <LogoSubtext />
       </div>
 
-      <div className="rounded-t-[12px] bg-neutral-1 px-4 pb-[38px] pt-[38px]">
-        <div className="flex min-h-[533px] flex-col justify-between">
-          <div className="space-y-[25px]">
+      <div data-auth-card className="rounded-t-[12px] bg-neutral-1 px-4 pb-[38px] pt-[38px]">
+        <div className="flex min-h-[533px] flex-col justify-between md:min-h-0 md:gap-[52px]">
+          <div className="space-y-[25px] md:space-y-9">
             <Subtitle title="비밀번호 찾기" className="w-full" />
 
-            <div className="space-y-4">
-              <div className={emailCaption ? 'flex items-center gap-[10px]' : 'flex items-end gap-[10px]'}>
+            <div className="space-y-4 md:space-y-5">
+              <div data-code-row className={emailCaption ? 'flex items-center gap-[10px]' : 'flex items-end gap-[10px]'}>
                 <div className="min-w-0 flex-1">
                   <TextField
                     id="forgot-email"
@@ -253,14 +253,14 @@ export default function ForgotPasswordPage() {
                   status={canSendCode ? 'default' : 'disabled'}
                   onClick={handleSendCode}
                   disabled={!canSendCode}
-                  className="h-10 w-[70px] shrink-0 whitespace-nowrap py-0 typo-body-small"
+                  data-code className="h-10 w-[70px] shrink-0 whitespace-nowrap py-0 typo-body-small"
                 >
                   {sendLoading ? '전송 중' : '전송'}
                 </Button>
               </div>
 
               {showCodeRowButton ? (
-                <div className={verificationCaption ? 'flex items-center gap-[10px]' : 'flex items-end gap-[10px]'}>
+                <div data-code-row className={verificationCaption ? 'flex items-center gap-[10px]' : 'flex items-end gap-[10px]'}>
                   <div className="min-w-0 flex-1">
                     <TextField
                       id="forgot-code"
@@ -298,7 +298,7 @@ export default function ForgotPasswordPage() {
                     status={canVerifyCode ? 'default' : 'disabled'}
                     onClick={handleVerifyCode}
                     disabled={!canVerifyCode}
-                    className="h-10 w-[70px] shrink-0 whitespace-nowrap py-0 typo-body-small"
+                    data-code className="h-10 w-[70px] shrink-0 whitespace-nowrap py-0 typo-body-small"
                   >
                     {verifyLoading ? '확인 중' : '확인'}
                   </Button>
@@ -322,7 +322,7 @@ export default function ForgotPasswordPage() {
             </div>
           </div>
 
-          <div className="flex flex-col items-center gap-2 pt-8">
+          <div className="flex flex-col items-center gap-2 pt-8 md:pt-0">
             <div className="flex w-full flex-col items-center gap-3">
               <Button
                 type="button"

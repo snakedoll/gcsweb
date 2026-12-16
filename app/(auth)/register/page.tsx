@@ -1,11 +1,13 @@
 ﻿'use client';
 
+import PasswordField from '@/components/auth/PasswordField';
+import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { NavBar } from '@/components/layout';
-import { Button, LogoSubtext, Subtitle, TextField } from '@/components/ui';
+import { Button, LoginSupportLinks, LogoSubtext, Subtitle, TextField } from '@/components/ui';
 import { formatPhoneWithHyphen, normalizePhoneDigits } from '@/lib/format-phone';
 import { registerSchema, type RegisterInput } from '@/lib/validations/auth';
 import Image from 'next/image';
@@ -286,20 +288,20 @@ export default function RegisterPage() {
     }
   };
   return (
-    <div className="w-full max-w-[375px] min-h-screen bg-neutral-3 flex flex-col">
-      <NavBar variant={step === 'terms' ? 'back' : 'home'} onBack={step === 'terms' ? () => router.back() : undefined} />
+    <div className="w-full max-w-[375px] md:max-w-[596px] min-h-screen bg-neutral-3 flex flex-col md:min-h-0 md:bg-transparent">
+      <div className="md:hidden"><NavBar variant={step === 'terms' ? 'back' : 'home'} onBack={step === 'terms' ? () => router.back() : undefined} /></div>
 
-      <div className="flex flex-col items-center justify-center pb-7 pt-[38px]">
+      <div className="flex flex-col items-center justify-center pb-7 pt-[38px] md:hidden">
         <LogoSubtext />
       </div>
 
-      <div className="flex-1 rounded-t-[12px] bg-neutral-1 px-4 pb-[38px] pt-[38px]">
+      <div data-auth-card className="flex-1 rounded-t-[12px] bg-neutral-1 px-4 pb-[38px] pt-[38px]">
         {step === 'terms' ? (
-          <div className="flex flex-col h-full min-h-[500px]">
-            <h2 className="typo-heading-small text-center text-neutral-12 mb-10 mt-2">회원 가입</h2>
+          <div className="flex flex-col h-full min-h-[500px] md:min-h-[423px]">
+            <h2 className="typo-heading-small text-center text-neutral-12 mb-10 mt-2 md:mt-0">회원 가입</h2>
 
             <div className="px-[10px] flex-1">
-              <label className="flex items-center gap-2 cursor-pointer mb-5">
+              <label className="flex items-center gap-2 cursor-pointer has-[:focus-visible]:outline mb-5">
                 <div className={`relative shrink-0 w-6 h-6 flex items-center justify-center rounded-lg ${allAgreed ? 'bg-orange-5' : 'border-2 border-neutral-6'}`}>
                   {allAgreed && (
                     <svg width="14" height="10" viewBox="0 0 14 10" fill="none">
@@ -308,13 +310,13 @@ export default function RegisterPage() {
                   )}
                 </div>
                 <span className="typo-body-xsmall-bold text-neutral-8 select-none">전체 동의</span>
-                <input type="checkbox" checked={allAgreed} onChange={handleAllAgree} className="hidden" />
+                <input type="checkbox" checked={allAgreed} onChange={handleAllAgree} className="sr-only" />
               </label>
 
               <div className="h-px w-full bg-neutral-4 mb-4" />
 
               <div className="flex flex-col gap-4">
-                <label className="flex items-center gap-2 cursor-pointer">
+                <label className="flex items-center gap-2 cursor-pointer has-[:focus-visible]:outline">
                   <div className={`relative shrink-0 w-6 h-6 flex items-center justify-center rounded-lg ${agreements.age ? 'bg-orange-5' : 'border-2 border-neutral-6'}`}>
                     {agreements.age && (
                       <svg width="14" height="10" viewBox="0 0 14 10" fill="none">
@@ -323,11 +325,11 @@ export default function RegisterPage() {
                     )}
                   </div>
                   <span className="typo-body-xsmall text-neutral-8 select-none">[필수] 만 14세 이상입니다</span>
-                  <input type="checkbox" checked={agreements.age} onChange={() => setAgreements(s => ({ ...s, age: !s.age }))} className="hidden" />
+                  <input type="checkbox" checked={agreements.age} onChange={() => setAgreements(s => ({ ...s, age: !s.age }))} className="sr-only" />
                 </label>
 
                 <div className="flex items-center justify-between">
-                  <label className="flex items-center gap-2 cursor-pointer">
+                  <label className="flex items-center gap-2 cursor-pointer has-[:focus-visible]:outline">
                     <div className={`relative shrink-0 w-6 h-6 flex items-center justify-center rounded-lg ${agreements.service ? 'bg-orange-5' : 'border-2 border-neutral-6'}`}>
                       {agreements.service && (
                         <svg width="14" height="10" viewBox="0 0 14 10" fill="none">
@@ -336,15 +338,15 @@ export default function RegisterPage() {
                       )}
                     </div>
                     <span className="typo-body-xsmall text-neutral-9 select-none">[필수] 홈페이지 이용약관 동의</span>
-                    <input type="checkbox" checked={agreements.service} onChange={() => setAgreements(s => ({ ...s, service: !s.service }))} className="hidden" />
+                    <input type="checkbox" checked={agreements.service} onChange={() => setAgreements(s => ({ ...s, service: !s.service }))} className="sr-only" />
                   </label>
-                  <button type="button" onClick={() => router.push('/terms/membership-terms')} className="p-1 flex items-center justify-center">
+                  <button type="button" aria-label="홈페이지 이용약관 보기" onClick={() => router.push('/terms/membership-terms')} className="p-1 flex items-center justify-center">
                     <Image src="/assets/icons/arrow/filled/Iconex/Filled/Right 2.svg" alt="약관 보기" width={24} height={24} />
                   </button>
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <label className="flex items-center gap-2 cursor-pointer">
+                  <label className="flex items-center gap-2 cursor-pointer has-[:focus-visible]:outline">
                     <div className={`relative shrink-0 w-6 h-6 flex items-center justify-center rounded-lg ${agreements.privacy ? 'bg-orange-5' : 'border-2 border-neutral-6'}`}>
                       {agreements.privacy && (
                         <svg width="14" height="10" viewBox="0 0 14 10" fill="none">
@@ -353,16 +355,16 @@ export default function RegisterPage() {
                       )}
                     </div>
                     <span className="typo-body-xsmall text-neutral-8 select-none">[필수] 개인정보 수집·이용 동의</span>
-                    <input type="checkbox" checked={agreements.privacy} onChange={() => setAgreements(s => ({ ...s, privacy: !s.privacy }))} className="hidden" />
+                    <input type="checkbox" checked={agreements.privacy} onChange={() => setAgreements(s => ({ ...s, privacy: !s.privacy }))} className="sr-only" />
                   </label>
-                  <button type="button" onClick={() => router.push('/terms/privacy-policy')} className="p-1 flex items-center justify-center">
+                  <button type="button" aria-label="개인정보 수집·이용 약관 보기" onClick={() => router.push('/terms/privacy-policy')} className="p-1 flex items-center justify-center">
                     <Image src="/assets/icons/arrow/filled/Iconex/Filled/Right 2.svg" alt="약관 보기" width={24} height={24} />
                   </button>
                 </div>
               </div>
             </div>
 
-            <div className="mt-8 flex flex-col gap-3 pb-8">
+            <div className="mt-8 flex flex-col gap-3 pb-8 md:pb-0">
               <Button 
                 size="l" 
                 color="orange" 
@@ -372,13 +374,19 @@ export default function RegisterPage() {
               >
                 다음
               </Button>
+              <div className="hidden flex-col items-center gap-2 md:flex">
+                <p className="typo-body-xsmall text-neutral-8">
+                  이미 계정이 있으신가요? <Link href="/login" className="typo-body-xsmall-bold text-orange-5">로그인</Link>
+                </p>
+                <LoginSupportLinks />
+              </div>
             </div>
           </div>
         ) : (
-        <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-[833px] flex-col">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-[833px] flex-col md:min-h-0">
           <input type="hidden" {...register('verificationCode')} />
 
-          <div className="flex flex-1 flex-col justify-between">
+          <div className="flex flex-1 flex-col justify-between md:gap-[52px]">
             <div className="space-y-[25px]">
               <Subtitle title="회원가입" className="w-full" />
 
@@ -434,10 +442,10 @@ export default function RegisterPage() {
                   />
                 </div>
 
-                <div className="h-px w-full bg-neutral-4" />
+                <div className="h-px w-full bg-neutral-4 md:h-0 md:border-t md:border-neutral-4" />
 
                 <div className="space-y-4">
-                  <div className={emailCaption ? 'flex items-center gap-[10px]' : 'flex items-end gap-[10px]'}>
+                  <div data-code-row className={emailCaption ? 'flex items-center gap-[10px]' : 'flex items-end gap-[10px]'}>
                     <div className="min-w-0 flex-1">
                       <TextField
                         id="email"
@@ -473,7 +481,7 @@ export default function RegisterPage() {
                       status={canSendEmail ? 'default' : 'disabled'}
                       onClick={handleEmailCheck}
                       disabled={!canSendEmail}
-                      className="h-10 w-[70px] shrink-0 whitespace-nowrap py-0 typo-body-small"
+                      data-code className="h-10 w-[70px] shrink-0 whitespace-nowrap py-0 typo-body-small"
                     >
                       {emailCheckLoading ? '전송 중...' : '전송'}
                     </Button>
@@ -526,16 +534,15 @@ export default function RegisterPage() {
                           status={canVerifyCode ? 'default' : 'disabled'}
                           onClick={handleVerifyCode}
                           disabled={!canVerifyCode}
-                          className="h-10 w-[70px] shrink-0 whitespace-nowrap py-0 typo-body-small"
+                          data-code className="h-10 w-[70px] shrink-0 whitespace-nowrap py-0 typo-body-small"
                         >
                           {verifyLoading ? '확인 중...' : '확인'}
                         </Button>
                       </div>
                   ) : null}
 
-                  <TextField
+                  <PasswordField
                     id="password"
-                    type="password"
                     label="비밀번호"
                     placeholder="비밀번호를 입력해주세요."
                     state={registerPasswordFieldState}
@@ -551,9 +558,8 @@ export default function RegisterPage() {
                     captionClassName={passwordInvalid ? 'text-danger' : undefined}
                   />
 
-                  <TextField
+                  <PasswordField
                     id="confirmPassword"
-                    type="password"
                     label="비밀번호 확인"
                     placeholder="비밀번호를 다시 입력해주세요."
                     state={registerConfirmPasswordFieldState}

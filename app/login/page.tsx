@@ -1,5 +1,7 @@
 'use client';
 
+import PasswordField from '@/components/auth/PasswordField';
+
 import Image from 'next/image';
 import Link from 'next/link';
 import { signIn } from 'next-auth/react';
@@ -167,8 +169,8 @@ function LoginContent() {
   };
 
   return (
-    <div className="w-full max-w-[375px]">
-      <div className="border-b border-neutral-4 px-4 pb-[10px] pt-[10px]">
+    <div className="w-full max-w-[375px] md:max-w-[596px]">
+      <div className="border-b border-neutral-4 px-4 pb-[10px] pt-[10px] md:hidden">
         <button
           type="button"
           onClick={() => {
@@ -185,14 +187,14 @@ function LoginContent() {
         </button>
       </div>
 
-      <div className="flex items-center justify-center pb-7 pt-7">
+      <div className="flex items-center justify-center pb-7 pt-7 md:hidden">
         <LogoSubtext />
       </div>
 
-      <div className="rounded-t-[12px] bg-white px-4 pb-7 pt-[38px]">
-        <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex min-h-[570px] flex-col justify-between">
-          <div className="space-y-6">
-            <div className="space-y-5">
+      <div data-auth-card className="rounded-t-[12px] bg-white px-4 pb-7 pt-[38px]">
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex min-h-[570px] flex-col justify-between md:min-h-0 md:gap-[54px]">
+          <div className="space-y-6 md:space-y-9">
+            <div className="space-y-5 md:mx-auto md:w-[300px]">
               <h1 className={cn('text-center text-neutral-10 typo-heading-small')}>로그인</h1>
               {resetSuccess ? (
                 <p className="text-center typo-body-xsmall text-orange-5">
@@ -221,7 +223,7 @@ function LoginContent() {
                   }
                 }}
                 className={cn(
-                  'flex h-[45px] w-full items-center justify-center gap-2 rounded-lg bg-[#fee500] text-[#191600]',
+                  'flex h-[45px] w-full items-center justify-center gap-2 rounded-lg bg-[#fee500] text-[#191600] md:h-[73px] md:gap-4 md:!text-[24px] md:[&_img]:h-6 md:[&_img]:w-7',
                   'typo-body-small-bold'
                 )}
               >
@@ -251,9 +253,8 @@ function LoginContent() {
                 captionClassName={cn('typo-body-xsmall', isBlockedState ? 'text-orange-5' : 'text-danger')}
               />
 
-              <TextField
+              <PasswordField
                 id="password"
-                type="password"
                 label="비밀번호"
                 placeholder="비밀번호를 입력해주세요."
                 state={getFieldState('password', passwordValue.trim().length > 0)}
@@ -270,17 +271,17 @@ function LoginContent() {
               />
             </div>
 
-            <CheckboxButton checked={rememberEmail} onChange={setRememberEmail} label="아이디 기억하기" />
+            <div className="md:!mt-4"><CheckboxButton checked={rememberEmail} onChange={setRememberEmail} label="아이디 기억하기" /></div>
           </div>
 
-          <div className="flex flex-col items-center gap-2 pt-8">
+          <div className="flex flex-col items-center gap-2 pt-8 md:pt-0">
             <div className="flex w-full flex-col items-center gap-3">
               <button
                 type="submit"
-                disabled={isSubmitting || isBlockedState}
+                disabled={isSubmitting || isBlockedState || !emailValue.trim() || !passwordValue}
                 className={[
                   cn('h-[55px] w-full rounded-lg text-neutral-2 transition-colors typo-body-small-bold'),
-                  !isBlockedState ? 'bg-orange-5' : 'bg-orange-3',
+                  emailValue.trim() && passwordValue && !isBlockedState ? 'bg-orange-5' : 'bg-orange-3',
                 ].join(' ')}
               >
                 {isSubmitting ? '로그인 중...' : '이메일로 로그인'}
@@ -304,7 +305,7 @@ function LoginContent() {
 
 function LoginFallback() {
   return (
-    <div className="flex min-h-[400px] w-full max-w-[375px] items-center justify-center typo-body-small text-neutral-6">
+    <div className="flex min-h-[400px] w-full max-w-[375px] md:max-w-[596px] items-center justify-center typo-body-small text-neutral-6">
       로딩 중...
     </div>
   );
