@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
-const DURATION_MS = 3000;
+const DURATION_MS = 2500;
 const LEAVE_MS = 350;
 /** 퇴장이 끝나면 transitionend로 지운다. 이벤트가 오지 않을 때(백그라운드 탭 등)만 이 시간에 지운다. */
 const REMOVE_FALLBACK_MS = DURATION_MS + 150;
